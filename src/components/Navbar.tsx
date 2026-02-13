@@ -42,9 +42,9 @@ const Navbar = () => {
         </div>
 
         <div className="flex items-center gap-3">
-          <Link to="/login" className="hidden md:flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
+          <Link to="/profile" className="hidden md:flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
             <User className="h-4 w-4" />
-            Login
+            My Account
           </Link>
           <Link to="/cart" className="relative p-2 hover:bg-muted rounded-lg transition-colors">
             <ShoppingCart className="h-5 w-5" />

@@ -11,6 +11,7 @@ import Restaurants from "./pages/Restaurants";
 import MenuPage from "./pages/MenuPage";
 import CartPage from "./pages/CartPage";
 import Checkout from "./pages/Checkout";
+import Payment from "./pages/Payment";
 import OrderTracking from "./pages/OrderTracking";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
@@ -32,6 +33,7 @@ const App = () => (
             <Route path="/menu" element={<MenuPage />} />
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<Checkout />} />
+            <Route path="/payment" element={<Payment />} />
             <Route path="/track" element={<OrderTracking />} />
             <Route path="/login" element={<Login />} />
             <Route path="/profile" element={<Profile />} />

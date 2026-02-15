@@ -67,10 +67,23 @@ const Payment = () => {
     if (!validatePayment()) return;
     setProcessing(true);
     setTimeout(() => {
-      setProcessing(false);
+      const passenger = JSON.parse(sessionStorage.getItem('passenger') || '{}');
+      const orderDetails = {
+        orderId: `RB${Date.now().toString().slice(-10)}`,
+        items: items.map(i => ({ name: i.name, quantity: i.quantity, price: i.price })),
+        subtotal: totalPrice,
+        delivery: deliveryCharge,
+        tax,
+        total: grandTotal,
+        paymentMethod: payment,
+        passenger: { name: passenger.name || '', phone: passenger.phone || '', coach: passenger.coach || '', seat: passenger.seat || '' },
+        placedAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+      };
+      sessionStorage.setItem('lastOrder', JSON.stringify(orderDetails));
       sessionStorage.removeItem('passenger');
+      setProcessing(false);
       clearCart();
-      navigate('/track');
+      navigate('/order-confirmation');
       toast.success('Payment successful! Order placed 🎉');
     }, 2000);
   };

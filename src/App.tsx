@@ -13,6 +13,7 @@ import CartPage from "./pages/CartPage";
 import Checkout from "./pages/Checkout";
 import Payment from "./pages/Payment";
 import OrderTracking from "./pages/OrderTracking";
+import OrderConfirmation from "./pages/OrderConfirmation";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
@@ -34,6 +35,7 @@ const App = () => (
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/payment" element={<Payment />} />
+            <Route path="/order-confirmation" element={<OrderConfirmation />} />
             <Route path="/track" element={<OrderTracking />} />
             <Route path="/login" element={<Login />} />
             <Route path="/profile" element={<Profile />} />

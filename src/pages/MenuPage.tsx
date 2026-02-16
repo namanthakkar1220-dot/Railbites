@@ -1,17 +1,27 @@
 import { useState } from 'react';
-import { Plus, Minus, ShoppingCart } from 'lucide-react';
+import { Plus, Minus, ShoppingCart, ArrowLeft } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { menuItems, menuCategories } from '@/data/mockData';
+import { menuItems, menuCategories, restaurants } from '@/data/mockData';
 import { useCart } from '@/context/CartContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
 const MenuPage = () => {
   const [activeCategory, setActiveCategory] = useState('All');
   const { addItem, items, updateQuantity } = useCart();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const restaurantId = searchParams.get('restaurant');
 
-  const filtered = activeCategory === 'All' ? menuItems : menuItems.filter(i => i.category === activeCategory);
+  const restaurant = restaurantId ? restaurants.find(r => r.id === restaurantId) : null;
+
+  const restaurantItems = restaurantId
+    ? menuItems.filter(i => i.restaurantId === restaurantId)
+    : menuItems;
+
+  const filtered = activeCategory === 'All'
+    ? restaurantItems
+    : restaurantItems.filter(i => i.category === activeCategory);
 
   const getItemQty = (id: string) => items.find(i => i.id === id)?.quantity || 0;
 
@@ -24,8 +34,15 @@ const MenuPage = () => {
     <main className="container mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold mb-1">Menu</h1>
-          <p className="text-muted-foreground text-sm">Browse and add items to your cart</p>
+          {restaurant && (
+            <button onClick={() => navigate('/restaurants')} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-2 transition-colors">
+              <ArrowLeft className="h-4 w-4" /> All Restaurants
+            </button>
+          )}
+          <h1 className="text-3xl font-bold mb-1">{restaurant ? restaurant.name : 'All Menus'}</h1>
+          <p className="text-muted-foreground text-sm">
+            {restaurant ? restaurant.cuisine : 'Browse and add items to your cart'}
+          </p>
         </div>
       </div>
 
@@ -94,6 +111,13 @@ const MenuPage = () => {
           );
         })}
       </div>
+
+      {filtered.length === 0 && (
+        <div className="text-center py-16 text-muted-foreground">
+          <p className="text-lg">No items in this category</p>
+          <p className="text-sm">Try selecting a different category</p>
+        </div>
+      )}
 
       {/* Floating cart button */}
       {items.length > 0 && (

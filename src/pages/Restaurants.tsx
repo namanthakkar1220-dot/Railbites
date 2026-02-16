@@ -46,7 +46,7 @@ const Restaurants = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}
-            onClick={() => navigate('/menu')}
+            onClick={() => navigate(`/menu?restaurant=${r.id}`)}
             className="bg-card rounded-xl overflow-hidden shadow-sm border hover:shadow-md transition-shadow cursor-pointer group"
           >
             <div className="relative h-48 overflow-hidden">

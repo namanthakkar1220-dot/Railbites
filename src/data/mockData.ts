@@ -16,7 +16,7 @@ export const restaurants = [
     rating: 4.3,
     deliveryStation: 'Bhopal Junction',
     deliveryTime: '30 min',
-    cuisine: 'South Indian, Chinese',
+    cuisine: 'South Indian',
     image: 'https://images.unsplash.com/photo-1630383249896-424e482df921?w=400&h=300&fit=crop',
     isVeg: true,
     priceRange: '₹100 - ₹300',
@@ -38,7 +38,7 @@ export const restaurants = [
     rating: 4.2,
     deliveryStation: 'Agra Cantt',
     deliveryTime: '35 min',
-    cuisine: 'Jain, Veg, Salads',
+    cuisine: 'Jain, Salads, Health Food',
     image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&h=300&fit=crop',
     isVeg: true,
     priceRange: '₹80 - ₹250',
@@ -65,23 +65,211 @@ export const restaurants = [
     isVeg: false,
     priceRange: '₹180 - ₹450',
   },
+  {
+    id: '7',
+    name: 'Dragon Bowl',
+    rating: 4.1,
+    deliveryStation: 'Allahabad Junction',
+    deliveryTime: '25 min',
+    cuisine: 'Chinese, Thai',
+    image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=400&h=300&fit=crop',
+    isVeg: false,
+    priceRange: '₹120 - ₹350',
+  },
+  {
+    id: '8',
+    name: 'Dosa Factory',
+    rating: 4.5,
+    deliveryStation: 'Vijayawada Junction',
+    deliveryTime: '18 min',
+    cuisine: 'South Indian, Dosa',
+    image: 'https://images.unsplash.com/photo-1668236543090-82eb5eace672?w=400&h=300&fit=crop',
+    isVeg: true,
+    priceRange: '₹70 - ₹220',
+  },
+  {
+    id: '9',
+    name: 'Bombay Street Eats',
+    rating: 4.3,
+    deliveryStation: 'Mumbai Central',
+    deliveryTime: '22 min',
+    cuisine: 'Street Food, Chaat',
+    image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=400&h=300&fit=crop',
+    isVeg: true,
+    priceRange: '₹40 - ₹180',
+  },
+  {
+    id: '10',
+    name: 'Kolkata Roll Center',
+    rating: 4.4,
+    deliveryStation: 'Howrah Junction',
+    deliveryTime: '20 min',
+    cuisine: 'Rolls, Bengali',
+    image: 'https://images.unsplash.com/photo-1567337710282-00832b415979?w=400&h=300&fit=crop',
+    isVeg: false,
+    priceRange: '₹60 - ₹250',
+  },
+  {
+    id: '11',
+    name: 'Punjab Da Dhaba',
+    rating: 4.6,
+    deliveryStation: 'Amritsar Junction',
+    deliveryTime: '22 min',
+    cuisine: 'Punjabi, North Indian',
+    image: 'https://images.unsplash.com/photo-1626132647523-66f5bf380027?w=400&h=300&fit=crop',
+    isVeg: false,
+    priceRange: '₹100 - ₹350',
+  },
+  {
+    id: '12',
+    name: 'Sagar Ratna',
+    rating: 4.2,
+    deliveryStation: 'Delhi Junction',
+    deliveryTime: '30 min',
+    cuisine: 'South Indian, Vegetarian',
+    image: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=400&h=300&fit=crop',
+    isVeg: true,
+    priceRange: '₹90 - ₹280',
+  },
+  {
+    id: '13',
+    name: 'Hyderabadi Dastarkhwan',
+    rating: 4.8,
+    deliveryStation: 'Secunderabad Junction',
+    deliveryTime: '25 min',
+    cuisine: 'Hyderabadi, Biryani',
+    image: 'https://images.unsplash.com/photo-1574653853027-5382a3d23a15?w=400&h=300&fit=crop',
+    isVeg: false,
+    priceRange: '₹180 - ₹500',
+  },
+  {
+    id: '14',
+    name: 'Gujarati Thali House',
+    rating: 4.3,
+    deliveryStation: 'Ahmedabad Junction',
+    deliveryTime: '20 min',
+    cuisine: 'Gujarati, Thali',
+    image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=400&h=300&fit=crop',
+    isVeg: true,
+    priceRange: '₹120 - ₹300',
+  },
+  {
+    id: '15',
+    name: 'Coastal Catch',
+    rating: 4.5,
+    deliveryStation: 'Goa Madgaon',
+    deliveryTime: '30 min',
+    cuisine: 'Seafood, Goan',
+    image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&h=300&fit=crop',
+    isVeg: false,
+    priceRange: '₹200 - ₹550',
+  },
 ];
 
-export const menuCategories = ['All', 'Veg', 'Non-Veg', 'Snacks', 'Beverages', 'Jain', 'Thali'];
+export const menuCategories = ['All', 'Veg', 'Non-Veg', 'Snacks', 'Beverages', 'Thali', 'Desserts'];
 
-export const menuItems = [
-  { id: 'm1', name: 'Paneer Butter Masala', price: 220, category: 'Veg', isVeg: true, description: 'Rich and creamy paneer in tomato-butter gravy', image: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=300&h=200&fit=crop', restaurant: 'Spice Junction' },
-  { id: 'm2', name: 'Chicken Biryani', price: 280, category: 'Non-Veg', isVeg: false, description: 'Fragrant basmati rice with tender chicken pieces', image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=300&h=200&fit=crop', restaurant: 'Royal Biryani House' },
-  { id: 'm3', name: 'Veg Thali', price: 180, category: 'Thali', isVeg: true, description: 'Complete meal with dal, sabzi, roti, rice & dessert', image: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=300&h=200&fit=crop', restaurant: 'South Express Kitchen' },
-  { id: 'm4', name: 'Samosa (2 pcs)', price: 60, category: 'Snacks', isVeg: true, description: 'Crispy fried pastry with spiced potato filling', image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=300&h=200&fit=crop', restaurant: 'Chai & Snacks Co.' },
-  { id: 'm5', name: 'Masala Chai', price: 30, category: 'Beverages', isVeg: true, description: 'Authentic Indian spiced tea', image: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=300&h=200&fit=crop', restaurant: 'Chai & Snacks Co.' },
-  { id: 'm6', name: 'Butter Naan', price: 45, category: 'Veg', isVeg: true, description: 'Soft tandoor baked bread with butter', image: 'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=300&h=200&fit=crop', restaurant: 'Tandoori Nights' },
-  { id: 'm7', name: 'Jain Dal Fry', price: 150, category: 'Jain', isVeg: true, description: 'No onion no garlic lentil preparation', image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=300&h=200&fit=crop', restaurant: 'Green Leaf Cafe' },
-  { id: 'm8', name: 'Cold Coffee', price: 80, category: 'Beverages', isVeg: true, description: 'Chilled blended coffee with ice cream', image: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=300&h=200&fit=crop', restaurant: 'Chai & Snacks Co.' },
-  { id: 'm9', name: 'Mutton Rogan Josh', price: 350, category: 'Non-Veg', isVeg: false, description: 'Tender mutton in aromatic Kashmiri spices', image: 'https://images.unsplash.com/photo-1574653853027-5382a3d23a15?w=300&h=200&fit=crop', restaurant: 'Spice Junction' },
-  { id: 'm10', name: 'Chole Bhature', price: 120, category: 'Veg', isVeg: true, description: 'Spicy chickpea curry with deep-fried bread', image: 'https://images.unsplash.com/photo-1626132647523-66f5bf380027?w=300&h=200&fit=crop', restaurant: 'Spice Junction' },
-  { id: 'm11', name: 'Veg Spring Roll', price: 90, category: 'Snacks', isVeg: true, description: 'Crispy rolls stuffed with vegetables', image: 'https://images.unsplash.com/photo-1606525437679-037aca74a8c9?w=300&h=200&fit=crop', restaurant: 'Green Leaf Cafe' },
-  { id: 'm12', name: 'Non-Veg Thali', price: 320, category: 'Thali', isVeg: false, description: 'Complete meal with chicken curry, dal, rice, roti & dessert', image: 'https://images.unsplash.com/photo-1567337710282-00832b415979?w=300&h=200&fit=crop', restaurant: 'Tandoori Nights' },
+export interface MenuItem {
+  id: string;
+  name: string;
+  price: number;
+  category: string;
+  isVeg: boolean;
+  description: string;
+  image: string;
+  restaurantId: string;
+  restaurant: string;
+}
+
+export const menuItems: MenuItem[] = [
+  // Spice Junction (North Indian, Mughlai)
+  { id: 'm1', name: 'Paneer Butter Masala', price: 220, category: 'Veg', isVeg: true, description: 'Rich and creamy paneer in tomato-butter gravy', image: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=300&h=200&fit=crop', restaurantId: '1', restaurant: 'Spice Junction' },
+  { id: 'm2', name: 'Mutton Rogan Josh', price: 350, category: 'Non-Veg', isVeg: false, description: 'Tender mutton in aromatic Kashmiri spices', image: 'https://images.unsplash.com/photo-1574653853027-5382a3d23a15?w=300&h=200&fit=crop', restaurantId: '1', restaurant: 'Spice Junction' },
+  { id: 'm3', name: 'Chole Bhature', price: 120, category: 'Veg', isVeg: true, description: 'Spicy chickpea curry with deep-fried bread', image: 'https://images.unsplash.com/photo-1626132647523-66f5bf380027?w=300&h=200&fit=crop', restaurantId: '1', restaurant: 'Spice Junction' },
+  { id: 'm4', name: 'Mughlai Chicken', price: 300, category: 'Non-Veg', isVeg: false, description: 'Creamy chicken in rich cashew-based gravy', image: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=300&h=200&fit=crop', restaurantId: '1', restaurant: 'Spice Junction' },
+
+  // South Express Kitchen (South Indian)
+  { id: 'm5', name: 'Masala Dosa', price: 90, category: 'Veg', isVeg: true, description: 'Crispy rice crepe with spiced potato filling', image: 'https://images.unsplash.com/photo-1668236543090-82eb5eace672?w=300&h=200&fit=crop', restaurantId: '2', restaurant: 'South Express Kitchen' },
+  { id: 'm6', name: 'Idli Sambar', price: 70, category: 'Veg', isVeg: true, description: 'Steamed rice cakes with lentil soup', image: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=300&h=200&fit=crop', restaurantId: '2', restaurant: 'South Express Kitchen' },
+  { id: 'm7', name: 'Veg Thali', price: 180, category: 'Thali', isVeg: true, description: 'Complete meal with dal, sabzi, rice & rasam', image: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=300&h=200&fit=crop', restaurantId: '2', restaurant: 'South Express Kitchen' },
+  { id: 'm8', name: 'Filter Coffee', price: 40, category: 'Beverages', isVeg: true, description: 'Traditional South Indian filter coffee', image: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=300&h=200&fit=crop', restaurantId: '2', restaurant: 'South Express Kitchen' },
+
+  // Royal Biryani House (Biryani, Kebabs)
+  { id: 'm9', name: 'Chicken Biryani', price: 280, category: 'Non-Veg', isVeg: false, description: 'Fragrant basmati rice with tender chicken pieces', image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=300&h=200&fit=crop', restaurantId: '3', restaurant: 'Royal Biryani House' },
+  { id: 'm10', name: 'Mutton Biryani', price: 350, category: 'Non-Veg', isVeg: false, description: 'Slow-cooked mutton with aromatic long-grain rice', image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=300&h=200&fit=crop', restaurantId: '3', restaurant: 'Royal Biryani House' },
+  { id: 'm11', name: 'Veg Biryani', price: 200, category: 'Veg', isVeg: true, description: 'Fragrant basmati rice with mixed vegetables', image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=300&h=200&fit=crop', restaurantId: '3', restaurant: 'Royal Biryani House' },
+  { id: 'm12', name: 'Seekh Kebab', price: 180, category: 'Non-Veg', isVeg: false, description: 'Minced mutton skewers grilled to perfection', image: 'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=300&h=200&fit=crop', restaurantId: '3', restaurant: 'Royal Biryani House' },
+
+  // Green Leaf Cafe (Jain, Salads)
+  { id: 'm13', name: 'Jain Dal Fry', price: 150, category: 'Veg', isVeg: true, description: 'No onion no garlic lentil preparation', image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=300&h=200&fit=crop', restaurantId: '4', restaurant: 'Green Leaf Cafe' },
+  { id: 'm14', name: 'Garden Fresh Salad', price: 120, category: 'Veg', isVeg: true, description: 'Seasonal vegetables with honey-lemon dressing', image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=300&h=200&fit=crop', restaurantId: '4', restaurant: 'Green Leaf Cafe' },
+  { id: 'm15', name: 'Fruit Bowl', price: 100, category: 'Desserts', isVeg: true, description: 'Seasonal fresh fruits with cream', image: 'https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?w=300&h=200&fit=crop', restaurantId: '4', restaurant: 'Green Leaf Cafe' },
+  { id: 'm16', name: 'Jain Paneer Tikka', price: 200, category: 'Veg', isVeg: true, description: 'Grilled cottage cheese without onion & garlic', image: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=300&h=200&fit=crop', restaurantId: '4', restaurant: 'Green Leaf Cafe' },
+
+  // Chai & Snacks Co. (Snacks, Beverages)
+  { id: 'm17', name: 'Samosa (2 pcs)', price: 60, category: 'Snacks', isVeg: true, description: 'Crispy fried pastry with spiced potato filling', image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=300&h=200&fit=crop', restaurantId: '5', restaurant: 'Chai & Snacks Co.' },
+  { id: 'm18', name: 'Masala Chai', price: 30, category: 'Beverages', isVeg: true, description: 'Authentic Indian spiced tea', image: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=300&h=200&fit=crop', restaurantId: '5', restaurant: 'Chai & Snacks Co.' },
+  { id: 'm19', name: 'Cold Coffee', price: 80, category: 'Beverages', isVeg: true, description: 'Chilled blended coffee with ice cream', image: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=300&h=200&fit=crop', restaurantId: '5', restaurant: 'Chai & Snacks Co.' },
+  { id: 'm20', name: 'Bread Pakora', price: 50, category: 'Snacks', isVeg: true, description: 'Batter-fried bread stuffed with potato', image: 'https://images.unsplash.com/photo-1606525437679-037aca74a8c9?w=300&h=200&fit=crop', restaurantId: '5', restaurant: 'Chai & Snacks Co.' },
+
+  // Tandoori Nights (Tandoori, North Indian)
+  { id: 'm21', name: 'Tandoori Chicken', price: 280, category: 'Non-Veg', isVeg: false, description: 'Char-grilled chicken marinated in yogurt & spices', image: 'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=300&h=200&fit=crop', restaurantId: '6', restaurant: 'Tandoori Nights' },
+  { id: 'm22', name: 'Butter Naan', price: 45, category: 'Veg', isVeg: true, description: 'Soft tandoor baked bread with butter', image: 'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=300&h=200&fit=crop', restaurantId: '6', restaurant: 'Tandoori Nights' },
+  { id: 'm23', name: 'Non-Veg Thali', price: 320, category: 'Thali', isVeg: false, description: 'Complete meal with chicken curry, dal, rice & roti', image: 'https://images.unsplash.com/photo-1567337710282-00832b415979?w=300&h=200&fit=crop', restaurantId: '6', restaurant: 'Tandoori Nights' },
+  { id: 'm24', name: 'Paneer Tikka', price: 200, category: 'Veg', isVeg: true, description: 'Grilled cottage cheese with spices', image: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=300&h=200&fit=crop', restaurantId: '6', restaurant: 'Tandoori Nights' },
+
+  // Dragon Bowl (Chinese, Thai)
+  { id: 'm25', name: 'Veg Fried Rice', price: 150, category: 'Veg', isVeg: true, description: 'Stir-fried rice with vegetables & soy sauce', image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=300&h=200&fit=crop', restaurantId: '7', restaurant: 'Dragon Bowl' },
+  { id: 'm26', name: 'Chicken Manchurian', price: 220, category: 'Non-Veg', isVeg: false, description: 'Indo-Chinese style chicken in tangy sauce', image: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=300&h=200&fit=crop', restaurantId: '7', restaurant: 'Dragon Bowl' },
+  { id: 'm27', name: 'Veg Spring Roll', price: 90, category: 'Snacks', isVeg: true, description: 'Crispy rolls stuffed with vegetables', image: 'https://images.unsplash.com/photo-1606525437679-037aca74a8c9?w=300&h=200&fit=crop', restaurantId: '7', restaurant: 'Dragon Bowl' },
+  { id: 'm28', name: 'Thai Green Curry', price: 260, category: 'Non-Veg', isVeg: false, description: 'Chicken in coconut milk & Thai herbs', image: 'https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?w=300&h=200&fit=crop', restaurantId: '7', restaurant: 'Dragon Bowl' },
+
+  // Dosa Factory (South Indian, Dosa)
+  { id: 'm29', name: 'Plain Dosa', price: 60, category: 'Veg', isVeg: true, description: 'Thin crispy rice crepe', image: 'https://images.unsplash.com/photo-1668236543090-82eb5eace672?w=300&h=200&fit=crop', restaurantId: '8', restaurant: 'Dosa Factory' },
+  { id: 'm30', name: 'Mysore Masala Dosa', price: 110, category: 'Veg', isVeg: true, description: 'Spicy chutney dosa with potato filling', image: 'https://images.unsplash.com/photo-1668236543090-82eb5eace672?w=300&h=200&fit=crop', restaurantId: '8', restaurant: 'Dosa Factory' },
+  { id: 'm31', name: 'Rava Dosa', price: 90, category: 'Veg', isVeg: true, description: 'Semolina-based crispy crepe', image: 'https://images.unsplash.com/photo-1668236543090-82eb5eace672?w=300&h=200&fit=crop', restaurantId: '8', restaurant: 'Dosa Factory' },
+  { id: 'm32', name: 'Medu Vada', price: 60, category: 'Snacks', isVeg: true, description: 'Crispy urad dal fritters with chutney', image: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=300&h=200&fit=crop', restaurantId: '8', restaurant: 'Dosa Factory' },
+
+  // Bombay Street Eats (Street Food, Chaat)
+  { id: 'm33', name: 'Pav Bhaji', price: 100, category: 'Snacks', isVeg: true, description: 'Spiced mashed veggies with buttery bread', image: 'https://images.unsplash.com/photo-1606525437679-037aca74a8c9?w=300&h=200&fit=crop', restaurantId: '9', restaurant: 'Bombay Street Eats' },
+  { id: 'm34', name: 'Vada Pav', price: 40, category: 'Snacks', isVeg: true, description: 'Mumbai\'s favorite potato fritter burger', image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=300&h=200&fit=crop', restaurantId: '9', restaurant: 'Bombay Street Eats' },
+  { id: 'm35', name: 'Bhel Puri', price: 50, category: 'Snacks', isVeg: true, description: 'Puffed rice mix with tangy chutneys', image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=300&h=200&fit=crop', restaurantId: '9', restaurant: 'Bombay Street Eats' },
+  { id: 'm36', name: 'Cutting Chai', price: 20, category: 'Beverages', isVeg: true, description: 'Mumbai-style half cup tea', image: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=300&h=200&fit=crop', restaurantId: '9', restaurant: 'Bombay Street Eats' },
+
+  // Kolkata Roll Center (Rolls, Bengali)
+  { id: 'm37', name: 'Chicken Kathi Roll', price: 120, category: 'Non-Veg', isVeg: false, description: 'Paratha wrapped around spiced chicken', image: 'https://images.unsplash.com/photo-1567337710282-00832b415979?w=300&h=200&fit=crop', restaurantId: '10', restaurant: 'Kolkata Roll Center' },
+  { id: 'm38', name: 'Egg Roll', price: 80, category: 'Non-Veg', isVeg: false, description: 'Paratha with egg, onions & spicy sauce', image: 'https://images.unsplash.com/photo-1567337710282-00832b415979?w=300&h=200&fit=crop', restaurantId: '10', restaurant: 'Kolkata Roll Center' },
+  { id: 'm39', name: 'Paneer Roll', price: 100, category: 'Veg', isVeg: true, description: 'Paratha with spiced paneer filling', image: 'https://images.unsplash.com/photo-1567337710282-00832b415979?w=300&h=200&fit=crop', restaurantId: '10', restaurant: 'Kolkata Roll Center' },
+  { id: 'm40', name: 'Rosogolla (2 pcs)', price: 60, category: 'Desserts', isVeg: true, description: 'Classic Bengali cottage cheese balls in syrup', image: 'https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?w=300&h=200&fit=crop', restaurantId: '10', restaurant: 'Kolkata Roll Center' },
+
+  // Punjab Da Dhaba (Punjabi, North Indian)
+  { id: 'm41', name: 'Sarson Da Saag & Makki Roti', price: 180, category: 'Veg', isVeg: true, description: 'Mustard greens with cornmeal flatbread', image: 'https://images.unsplash.com/photo-1626132647523-66f5bf380027?w=300&h=200&fit=crop', restaurantId: '11', restaurant: 'Punjab Da Dhaba' },
+  { id: 'm42', name: 'Butter Chicken', price: 280, category: 'Non-Veg', isVeg: false, description: 'Tender chicken in creamy tomato gravy', image: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=300&h=200&fit=crop', restaurantId: '11', restaurant: 'Punjab Da Dhaba' },
+  { id: 'm43', name: 'Dal Makhani', price: 160, category: 'Veg', isVeg: true, description: 'Black lentils slow-cooked with cream', image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=300&h=200&fit=crop', restaurantId: '11', restaurant: 'Punjab Da Dhaba' },
+  { id: 'm44', name: 'Lassi', price: 50, category: 'Beverages', isVeg: true, description: 'Thick Punjabi-style sweet yogurt drink', image: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=300&h=200&fit=crop', restaurantId: '11', restaurant: 'Punjab Da Dhaba' },
+
+  // Sagar Ratna (South Indian, Vegetarian)
+  { id: 'm45', name: 'Uttapam', price: 100, category: 'Veg', isVeg: true, description: 'Thick rice pancake topped with veggies', image: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=300&h=200&fit=crop', restaurantId: '12', restaurant: 'Sagar Ratna' },
+  { id: 'm46', name: 'Pongal', price: 80, category: 'Veg', isVeg: true, description: 'Rice and lentil dish with ghee & cashews', image: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=300&h=200&fit=crop', restaurantId: '12', restaurant: 'Sagar Ratna' },
+  { id: 'm47', name: 'Mini Tiffin Combo', price: 150, category: 'Thali', isVeg: true, description: 'Mini idli, vada, dosa with sambar & chutney', image: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=300&h=200&fit=crop', restaurantId: '12', restaurant: 'Sagar Ratna' },
+  { id: 'm48', name: 'Rasam', price: 50, category: 'Beverages', isVeg: true, description: 'Spicy tamarind-tomato soup', image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=300&h=200&fit=crop', restaurantId: '12', restaurant: 'Sagar Ratna' },
+
+  // Hyderabadi Dastarkhwan (Hyderabadi, Biryani)
+  { id: 'm49', name: 'Hyderabadi Dum Biryani', price: 320, category: 'Non-Veg', isVeg: false, description: 'Slow-cooked layered biryani with tender meat', image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=300&h=200&fit=crop', restaurantId: '13', restaurant: 'Hyderabadi Dastarkhwan' },
+  { id: 'm50', name: 'Haleem', price: 200, category: 'Non-Veg', isVeg: false, description: 'Slow-cooked meat and wheat pottage', image: 'https://images.unsplash.com/photo-1574653853027-5382a3d23a15?w=300&h=200&fit=crop', restaurantId: '13', restaurant: 'Hyderabadi Dastarkhwan' },
+  { id: 'm51', name: 'Double Ka Meetha', price: 100, category: 'Desserts', isVeg: true, description: 'Hyderabadi bread pudding with saffron', image: 'https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?w=300&h=200&fit=crop', restaurantId: '13', restaurant: 'Hyderabadi Dastarkhwan' },
+  { id: 'm52', name: 'Mirchi Ka Salan', price: 150, category: 'Veg', isVeg: true, description: 'Green chillies in peanut-sesame gravy', image: 'https://images.unsplash.com/photo-1574653853027-5382a3d23a15?w=300&h=200&fit=crop', restaurantId: '13', restaurant: 'Hyderabadi Dastarkhwan' },
+
+  // Gujarati Thali House (Gujarati, Thali)
+  { id: 'm53', name: 'Gujarati Thali', price: 250, category: 'Thali', isVeg: true, description: 'Full thali with dal, kadhi, rotli, rice & sweets', image: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=300&h=200&fit=crop', restaurantId: '14', restaurant: 'Gujarati Thali House' },
+  { id: 'm54', name: 'Dhokla', price: 60, category: 'Snacks', isVeg: true, description: 'Steamed chickpea flour cake with tempering', image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=300&h=200&fit=crop', restaurantId: '14', restaurant: 'Gujarati Thali House' },
+  { id: 'm55', name: 'Khandvi', price: 70, category: 'Snacks', isVeg: true, description: 'Thin gram flour rolls with coconut garnish', image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=300&h=200&fit=crop', restaurantId: '14', restaurant: 'Gujarati Thali House' },
+  { id: 'm56', name: 'Shrikhand', price: 80, category: 'Desserts', isVeg: true, description: 'Sweet strained yogurt with saffron & cardamom', image: 'https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?w=300&h=200&fit=crop', restaurantId: '14', restaurant: 'Gujarati Thali House' },
+
+  // Coastal Catch (Seafood, Goan)
+  { id: 'm57', name: 'Fish Curry Rice', price: 250, category: 'Non-Veg', isVeg: false, description: 'Goan fish curry with steamed rice', image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=300&h=200&fit=crop', restaurantId: '15', restaurant: 'Coastal Catch' },
+  { id: 'm58', name: 'Prawn Fry', price: 300, category: 'Non-Veg', isVeg: false, description: 'Crispy masala-fried prawns', image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=300&h=200&fit=crop', restaurantId: '15', restaurant: 'Coastal Catch' },
+  { id: 'm59', name: 'Goan Veg Xacuti', price: 180, category: 'Veg', isVeg: true, description: 'Mixed veggies in roasted coconut-spice gravy', image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=300&h=200&fit=crop', restaurantId: '15', restaurant: 'Coastal Catch' },
+  { id: 'm60', name: 'Bebinca', price: 120, category: 'Desserts', isVeg: true, description: 'Traditional Goan layered coconut pudding', image: 'https://images.unsplash.com/photo-1490474418585-ba9bad8fd0ea?w=300&h=200&fit=crop', restaurantId: '15', restaurant: 'Coastal Catch' },
 ];
 
 export const offers = [

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { CreditCard, Smartphone, Building, Banknote, Wallet, ShieldCheck, Lock, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import { supabase } from '@/integrations/supabase/client';
 
 const paymentMethods = [
   { id: 'upi', label: 'UPI', icon: Smartphone, desc: 'Google Pay, PhonePe, Paytm' },
@@ -66,7 +67,7 @@ const Payment = () => {
   const handlePay = () => {
     if (!validatePayment()) return;
     setProcessing(true);
-    setTimeout(() => {
+    setTimeout(async () => {
       const passenger = JSON.parse(sessionStorage.getItem('passenger') || '{}');
       const orderDetails = {
         orderId: `RB${Date.now().toString().slice(-10)}`,
@@ -76,10 +77,22 @@ const Payment = () => {
         tax,
         total: grandTotal,
         paymentMethod: payment,
-        passenger: { name: passenger.name || '', phone: passenger.phone || '', coach: passenger.coach || '', seat: passenger.seat || '' },
+        passenger: { name: passenger.name || '', phone: passenger.phone || '', email: passenger.email || '', coach: passenger.coach || '', seat: passenger.seat || '' },
         placedAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
       };
       sessionStorage.setItem('lastOrder', JSON.stringify(orderDetails));
+
+      // Send confirmation email
+      if (passenger.email) {
+        try {
+          await supabase.functions.invoke('send-order-email', {
+            body: { email: passenger.email, ...orderDetails },
+          });
+        } catch (e) {
+          console.error('Email send failed:', e);
+        }
+      }
+
       sessionStorage.removeItem('passenger');
       setProcessing(false);
       clearCart();

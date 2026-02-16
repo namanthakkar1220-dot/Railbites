@@ -7,19 +7,23 @@ import { toast } from 'sonner';
 const Checkout = () => {
   const { items, totalPrice } = useCart();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ name: '', phone: '', coach: '', seat: '' });
+  const [form, setForm] = useState({ name: '', phone: '', email: '', coach: '', seat: '' });
 
   const deliveryCharge = totalPrice > 299 ? 0 : 30;
   const tax = Math.round(totalPrice * 0.05);
   const grandTotal = totalPrice + deliveryCharge + tax;
 
   const handleProceed = () => {
-    if (!form.name.trim() || !form.phone.trim() || !form.coach.trim() || !form.seat.trim()) {
+    if (!form.name.trim() || !form.phone.trim() || !form.email.trim() || !form.coach.trim() || !form.seat.trim()) {
       toast.error('Please fill all passenger details');
       return;
     }
     if (form.phone.length !== 10) {
       toast.error('Enter a valid 10-digit phone number');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+      toast.error('Enter a valid email address');
       return;
     }
     // Store passenger details for payment page
@@ -62,9 +66,18 @@ const Checkout = () => {
                   className="w-full px-3 py-2.5 rounded-lg bg-background border border-border focus:outline-none focus:ring-2 focus:ring-primary text-sm"
                   placeholder="10-digit mobile"
                 />
+               </div>
+              <div>
+                <label className="text-sm text-muted-foreground mb-1 block">Email Address</label>
+                <input
+                  type="email"
+                  value={form.email}
+                  onChange={e => setForm({ ...form, email: e.target.value })}
+                  className="w-full px-3 py-2.5 rounded-lg bg-background border border-border focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+                  placeholder="your@email.com"
+                />
               </div>
               <div>
-                <label className="text-sm text-muted-foreground mb-1 block">Coach Number</label>
                 <input
                   type="text"
                   value={form.coach}

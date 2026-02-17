@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useCart } from '@/context/CartContext';
 import { useNavigate } from 'react-router-dom';
-import { CreditCard, Smartphone, Building, Banknote, Wallet, ShieldCheck, Lock, ArrowLeft } from 'lucide-react';
+import { CreditCard, Smartphone, Building, Banknote, Wallet, ShieldCheck, Lock, ArrowLeft, Tag } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
-import { supabase } from '@/integrations/supabase/client';
 
 const paymentMethods = [
   { id: 'upi', label: 'UPI', icon: Smartphone, desc: 'Google Pay, PhonePe, Paytm' },
@@ -24,7 +23,7 @@ const wallets = ['Paytm', 'PhonePe', 'Amazon Pay', 'MobiKwik', 'Freecharge'];
 const inputClass = "w-full px-3 py-2.5 rounded-lg bg-background border border-border focus:outline-none focus:ring-2 focus:ring-primary text-sm";
 
 const Payment = () => {
-  const { items, totalPrice, clearCart } = useCart();
+  const { items, totalPrice, clearCart, appliedOffer } = useCart();
   const navigate = useNavigate();
   const [payment, setPayment] = useState('upi');
   const [upiId, setUpiId] = useState('');
@@ -33,9 +32,15 @@ const Payment = () => {
   const [selectedWallet, setSelectedWallet] = useState('');
   const [processing, setProcessing] = useState(false);
 
-  const deliveryCharge = totalPrice > 299 ? 0 : 30;
-  const tax = Math.round(totalPrice * 0.05);
-  const grandTotal = totalPrice + deliveryCharge + tax;
+  // Use stored pricing from checkout
+  const pricingData = sessionStorage.getItem('orderPricing');
+  const pricing = pricingData ? JSON.parse(pricingData) : null;
+
+  const discount = pricing?.discount ?? 0;
+  const discountedSubtotal = totalPrice - discount;
+  const deliveryCharge = pricing?.deliveryCharge ?? (totalPrice > 299 ? 0 : 30);
+  const tax = pricing?.tax ?? Math.round(totalPrice * 0.05);
+  const grandTotal = pricing?.grandTotal ?? (discountedSubtotal + deliveryCharge + tax);
 
   useEffect(() => {
     const passenger = sessionStorage.getItem('passenger');
@@ -67,37 +72,31 @@ const Payment = () => {
   const handlePay = () => {
     if (!validatePayment()) return;
     setProcessing(true);
-    setTimeout(async () => {
+    setTimeout(() => {
       const passenger = JSON.parse(sessionStorage.getItem('passenger') || '{}');
+      const cashback = appliedOffer?.id === 'o3' && payment === 'upi' ? 50 : 0;
       const orderDetails = {
         orderId: `RB${Date.now().toString().slice(-10)}`,
         items: items.map(i => ({ name: i.name, quantity: i.quantity, price: i.price })),
         subtotal: totalPrice,
+        discount,
         delivery: deliveryCharge,
         tax,
         total: grandTotal,
+        cashback,
         paymentMethod: payment,
+        appliedOffer: appliedOffer ? { title: appliedOffer.title, code: appliedOffer.code } : null,
         passenger: { name: passenger.name || '', phone: passenger.phone || '', email: passenger.email || '', coach: passenger.coach || '', seat: passenger.seat || '' },
         placedAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
       };
       sessionStorage.setItem('lastOrder', JSON.stringify(orderDetails));
-
-      // Send confirmation email
-      if (passenger.email) {
-        try {
-          await supabase.functions.invoke('send-order-email', {
-            body: { email: passenger.email, ...orderDetails },
-          });
-        } catch (e) {
-          console.error('Email send failed:', e);
-        }
-      }
-
       sessionStorage.removeItem('passenger');
+      sessionStorage.removeItem('orderPricing');
       setProcessing(false);
       clearCart();
       navigate('/order-confirmation');
-      toast.success('Payment successful! Order placed 🎉');
+      const msg = cashback > 0 ? `Payment successful! ₹${cashback} cashback credited 🎉` : 'Payment successful! Order placed 🎉';
+      toast.success(msg);
     }, 2000);
   };
 
@@ -109,6 +108,14 @@ const Payment = () => {
 
       <h1 className="text-3xl font-bold mb-2">Payment</h1>
       <p className="text-muted-foreground mb-6">Step 2 of 2 — Choose payment method</p>
+
+      {appliedOffer && (
+        <div className="flex items-center gap-2 bg-success/10 text-success rounded-lg px-4 py-2.5 mb-6 text-sm font-medium">
+          <Tag className="h-4 w-4" />
+          <span>{appliedOffer.title} — <span className="font-mono">{appliedOffer.code}</span> applied!
+          {appliedOffer.id === 'o3' && ' (Pay via UPI for ₹50 cashback)'}</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
         {/* Payment methods sidebar */}
@@ -161,13 +168,7 @@ const Payment = () => {
                 <h3 className="font-bold">Credit / Debit Card</h3>
                 <div>
                   <label className="text-sm text-muted-foreground mb-1 block">Card Number</label>
-                  <input
-                    type="text"
-                    value={card.number}
-                    onChange={e => setCard({ ...card, number: e.target.value.replace(/\D/g, '').replace(/(.{4})/g, '$1 ').trim().slice(0, 19) })}
-                    className={`${inputClass} font-mono`}
-                    placeholder="1234 5678 9012 3456"
-                  />
+                  <input type="text" value={card.number} onChange={e => setCard({ ...card, number: e.target.value.replace(/\D/g, '').replace(/(.{4})/g, '$1 ').trim().slice(0, 19) })} className={`${inputClass} font-mono`} placeholder="1234 5678 9012 3456" />
                 </div>
                 <div>
                   <label className="text-sm text-muted-foreground mb-1 block">Cardholder Name</label>
@@ -176,27 +177,11 @@ const Payment = () => {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-sm text-muted-foreground mb-1 block">Expiry</label>
-                    <input
-                      type="text"
-                      value={card.expiry}
-                      onChange={e => {
-                        let v = e.target.value.replace(/\D/g, '').slice(0, 4);
-                        if (v.length >= 3) v = v.slice(0, 2) + '/' + v.slice(2);
-                        setCard({ ...card, expiry: v });
-                      }}
-                      className={`${inputClass} font-mono`}
-                      placeholder="MM/YY"
-                    />
+                    <input type="text" value={card.expiry} onChange={e => { let v = e.target.value.replace(/\D/g, '').slice(0, 4); if (v.length >= 3) v = v.slice(0, 2) + '/' + v.slice(2); setCard({ ...card, expiry: v }); }} className={`${inputClass} font-mono`} placeholder="MM/YY" />
                   </div>
                   <div>
                     <label className="text-sm text-muted-foreground mb-1 block">CVV</label>
-                    <input
-                      type="password"
-                      value={card.cvv}
-                      onChange={e => setCard({ ...card, cvv: e.target.value.replace(/\D/g, '').slice(0, 4) })}
-                      className={`${inputClass} font-mono`}
-                      placeholder="•••"
-                    />
+                    <input type="password" value={card.cvv} onChange={e => setCard({ ...card, cvv: e.target.value.replace(/\D/g, '').slice(0, 4) })} className={`${inputClass} font-mono`} placeholder="•••" />
                   </div>
                 </div>
               </div>
@@ -208,13 +193,7 @@ const Payment = () => {
                 <h3 className="font-bold">Net Banking</h3>
                 <div className="grid grid-cols-2 gap-2">
                   {banks.map(bank => (
-                    <button
-                      key={bank}
-                      onClick={() => setSelectedBank(bank)}
-                      className={`p-3 rounded-lg border text-sm text-left transition-colors ${selectedBank === bank ? 'border-primary bg-primary/5 font-medium' : 'border-border hover:border-muted-foreground/30'}`}
-                    >
-                      {bank}
-                    </button>
+                    <button key={bank} onClick={() => setSelectedBank(bank)} className={`p-3 rounded-lg border text-sm text-left transition-colors ${selectedBank === bank ? 'border-primary bg-primary/5 font-medium' : 'border-border hover:border-muted-foreground/30'}`}>{bank}</button>
                   ))}
                 </div>
               </div>
@@ -226,13 +205,7 @@ const Payment = () => {
                 <h3 className="font-bold">Wallet</h3>
                 <div className="grid grid-cols-2 gap-2">
                   {wallets.map(w => (
-                    <button
-                      key={w}
-                      onClick={() => setSelectedWallet(w)}
-                      className={`p-3 rounded-lg border text-sm text-left transition-colors ${selectedWallet === w ? 'border-primary bg-primary/5 font-medium' : 'border-border hover:border-muted-foreground/30'}`}
-                    >
-                      {w}
-                    </button>
+                    <button key={w} onClick={() => setSelectedWallet(w)} className={`p-3 rounded-lg border text-sm text-left transition-colors ${selectedWallet === w ? 'border-primary bg-primary/5 font-medium' : 'border-border hover:border-muted-foreground/30'}`}>{w}</button>
                   ))}
                 </div>
               </div>
@@ -257,6 +230,11 @@ const Payment = () => {
             <div className="flex justify-between text-sm mb-1">
               <span className="text-muted-foreground">Subtotal</span><span>₹{totalPrice}</span>
             </div>
+            {discount > 0 && (
+              <div className="flex justify-between text-sm mb-1 text-success">
+                <span>Discount ({appliedOffer?.code})</span><span>-₹{discount}</span>
+              </div>
+            )}
             <div className="flex justify-between text-sm mb-1">
               <span className="text-muted-foreground">Delivery</span><span>{deliveryCharge === 0 ? 'FREE' : `₹${deliveryCharge}`}</span>
             </div>

@@ -8,10 +8,13 @@ interface OrderDetails {
   orderId: string;
   items: { name: string; quantity: number; price: number }[];
   subtotal: number;
+  discount?: number;
   delivery: number;
   tax: number;
   total: number;
+  cashback?: number;
   paymentMethod: string;
+  appliedOffer?: { title: string; code: string } | null;
   passenger: { name: string; phone: string; coach: string; seat: string };
   placedAt: string;
 }
@@ -178,6 +181,11 @@ const OrderConfirmation = () => {
           <div className="flex justify-between">
             <span className="text-muted-foreground">Subtotal</span><span>₹{order.subtotal}</span>
           </div>
+          {(order.discount ?? 0) > 0 && (
+            <div className="flex justify-between text-success">
+              <span>Discount ({order.appliedOffer?.code})</span><span>-₹{order.discount}</span>
+            </div>
+          )}
           <div className="flex justify-between">
             <span className="text-muted-foreground">Delivery</span><span>{order.delivery === 0 ? 'FREE' : `₹${order.delivery}`}</span>
           </div>
@@ -187,6 +195,11 @@ const OrderConfirmation = () => {
           <div className="flex justify-between font-bold text-base border-t pt-2 mt-2">
             <span>Total Paid</span><span>₹{order.total}</span>
           </div>
+          {(order.cashback ?? 0) > 0 && (
+            <div className="flex justify-between text-success text-sm pt-1">
+              <span>🎉 Cashback Credited</span><span>₹{order.cashback}</span>
+            </div>
+          )}
         </div>
 
         <div className="mt-4 pt-3 border-t text-sm">

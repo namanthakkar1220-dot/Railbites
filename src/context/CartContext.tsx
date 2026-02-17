@@ -8,6 +8,7 @@ export interface CartItem {
   image: string;
   restaurant: string;
   isVeg: boolean;
+  comboOfferId?: string; // tracks which offer this combo belongs to
 }
 
 interface CartContextType {
@@ -18,9 +19,22 @@ interface CartContextType {
   clearCart: () => void;
   totalItems: number;
   totalPrice: number;
+  appliedOffer: { id: string; title: string; code: string } | null;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
+
+// Map offer IDs to discount logic
+function getAppliedOffer(items: CartItem[]) {
+  const comboItem = items.find(i => i.comboOfferId);
+  if (!comboItem) return null;
+  const offerMap: Record<string, { id: string; title: string; code: string }> = {
+    o1: { id: 'o1', title: 'Flat 20% OFF', code: 'FIRST20' },
+    o2: { id: 'o2', title: 'Free Delivery', code: 'FREEDEL' },
+    o3: { id: 'o3', title: '₹50 Cashback', code: 'UPI50' },
+  };
+  return offerMap[comboItem.comboOfferId!] || null;
+}
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
   const [items, setItems] = useState<CartItem[]>([]);
@@ -50,9 +64,10 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   const clearCart = () => setItems([]);
   const totalItems = items.reduce((sum, i) => sum + i.quantity, 0);
   const totalPrice = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  const appliedOffer = getAppliedOffer(items);
 
   return (
-    <CartContext.Provider value={{ items, addItem, removeItem, updateQuantity, clearCart, totalItems, totalPrice }}>
+    <CartContext.Provider value={{ items, addItem, removeItem, updateQuantity, clearCart, totalItems, totalPrice, appliedOffer }}>
       {children}
     </CartContext.Provider>
   );

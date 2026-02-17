@@ -1,18 +1,41 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, MapPin, Clock, Star, ArrowRight, Percent } from 'lucide-react';
+import { Search, MapPin, Clock, Star, ArrowRight, Percent, Train, AlertCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { restaurants, offers } from '@/data/mockData';
+import { lookupPnr, type PnrDetails } from '@/data/mockPnr';
 import heroImage from '@/assets/hero-train-food.jpg';
 
 const Index = () => {
   const [pnr, setPnr] = useState('');
+  const [pnrResult, setPnrResult] = useState<PnrDetails | null>(null);
+  const [pnrError, setPnrError] = useState('');
+  const [searching, setSearching] = useState(false);
   const navigate = useNavigate();
 
   const handlePnrSearch = () => {
-    if (pnr.length === 10) {
-      navigate('/restaurants');
+    if (pnr.length !== 10) {
+      setPnrError('Please enter a valid 10-digit PNR number');
+      setPnrResult(null);
+      return;
     }
+    setPnrError('');
+    setSearching(true);
+    // Simulate API delay
+    setTimeout(() => {
+      const result = lookupPnr(pnr);
+      if (result) {
+        setPnrResult(result);
+        sessionStorage.setItem('pnrDetails', JSON.stringify(result));
+      } else {
+        setPnrError('Invalid PNR number');
+      }
+      setSearching(false);
+    }, 800);
+  };
+
+  const handleProceedToRestaurants = () => {
+    navigate('/restaurants');
   };
 
   return (
@@ -44,23 +67,92 @@ const Index = () => {
                   type="text"
                   placeholder="Enter 10-digit PNR number"
                   value={pnr}
-                  onChange={e => setPnr(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  onChange={e => { setPnr(e.target.value.replace(/\D/g, '').slice(0, 10)); setPnrError(''); setPnrResult(null); }}
+                  onKeyDown={e => e.key === 'Enter' && handlePnrSearch()}
                   className="w-full pl-10 pr-4 py-3 rounded-lg bg-background text-foreground border border-border focus:outline-none focus:ring-2 focus:ring-primary text-sm"
                 />
               </div>
               <button
                 onClick={handlePnrSearch}
-                className="gradient-primary text-primary-foreground px-6 py-3 rounded-lg font-semibold text-sm hover:opacity-90 transition-opacity"
+                disabled={searching}
+                className="gradient-primary text-primary-foreground px-6 py-3 rounded-lg font-semibold text-sm hover:opacity-90 transition-opacity disabled:opacity-60"
               >
-                Find Food
+                {searching ? 'Searching...' : 'Find Food'}
               </button>
             </div>
+            {pnrError && (
+              <div className="flex items-center gap-2 mt-3 text-destructive text-sm">
+                <AlertCircle className="h-4 w-4" />
+                {pnrError}
+              </div>
+            )}
           </motion.div>
         </div>
       </section>
 
+      {/* PNR Result */}
+      {pnrResult && (
+        <section className="container mx-auto px-4 -mt-6 relative z-10 mb-6">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-card rounded-xl border shadow-lg p-6"
+          >
+            <div className="flex items-center gap-2 mb-4">
+              <Train className="h-5 w-5 text-primary" />
+              <h2 className="font-bold text-lg">PNR Status — {pnrResult.pnr}</h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div className="space-y-2 text-sm">
+                <div><span className="text-muted-foreground">Train:</span> <strong>{pnrResult.trainName}</strong> ({pnrResult.trainNumber})</div>
+                <div><span className="text-muted-foreground">Date:</span> <strong>{pnrResult.journeyDate}</strong></div>
+                <div><span className="text-muted-foreground">From:</span> <strong>{pnrResult.from.station}</strong> at {pnrResult.from.departure}</div>
+                <div><span className="text-muted-foreground">To:</span> <strong>{pnrResult.to.station}</strong> at {pnrResult.to.arrival}</div>
+              </div>
+              <div>
+                <h4 className="font-semibold text-sm mb-2">Passengers</h4>
+                <div className="space-y-1.5">
+                  {pnrResult.passengers.map((p, i) => (
+                    <div key={i} className="flex items-center gap-3 text-sm bg-muted/50 rounded-lg px-3 py-2">
+                      <span className="font-medium">{p.name}</span>
+                      <span className="text-muted-foreground text-xs">{p.age}/{p.gender}</span>
+                      <span className="ml-auto text-xs font-mono">{p.coach}-{p.seat}</span>
+                      <span className="text-success text-xs font-bold">{p.status}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Route */}
+            <div className="mb-4">
+              <h4 className="font-semibold text-sm mb-2">Route</h4>
+              <div className="flex gap-1 overflow-x-auto pb-2">
+                {pnrResult.route.map((stop, i) => (
+                  <div key={i} className="flex items-center gap-1 shrink-0">
+                    <div className="text-center">
+                      <div className="text-xs font-medium">{stop.code}</div>
+                      <div className="w-3 h-3 rounded-full bg-primary mx-auto my-1" />
+                      <div className="text-[10px] text-muted-foreground">{stop.arrival !== '--' ? stop.arrival : stop.departure}</div>
+                    </div>
+                    {i < pnrResult.route.length - 1 && <div className="w-8 h-0.5 bg-primary/30 mt-[-4px]" />}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <button
+              onClick={handleProceedToRestaurants}
+              className="gradient-primary text-primary-foreground px-6 py-3 rounded-lg font-semibold text-sm hover:opacity-90 transition-opacity flex items-center gap-2"
+            >
+              Browse Restaurants on Your Route <ArrowRight className="h-4 w-4" />
+            </button>
+          </motion.div>
+        </section>
+      )}
+
       {/* Offers */}
-      <section className="container mx-auto px-4 -mt-8 relative z-10">
+      <section className={`container mx-auto px-4 ${!pnrResult ? '-mt-8' : ''} relative z-10`}>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {offers.map((offer, i) => (
             <motion.div

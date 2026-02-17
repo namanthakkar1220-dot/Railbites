@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Receipt, MapPin, Clock, ArrowRight } from 'lucide-react';
+import { CheckCircle2, Receipt, MapPin, Clock, ArrowRight, Download } from 'lucide-react';
 import { motion } from 'framer-motion';
+import jsPDF from 'jspdf';
 
 interface OrderDetails {
   orderId: string;
@@ -27,6 +28,109 @@ const OrderConfirmation = () => {
     }
     setOrder(JSON.parse(data));
   }, [navigate]);
+
+  const downloadInvoice = () => {
+    if (!order) return;
+    const doc = new jsPDF();
+    const w = doc.internal.pageSize.getWidth();
+    let y = 20;
+
+    doc.setFillColor(255, 107, 53);
+    doc.rect(0, 0, w, 40, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(22);
+    doc.setFont('helvetica', 'bold');
+    doc.text('RailBite Invoice', w / 2, 18, { align: 'center' });
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Order #${order.orderId}`, w / 2, 28, { align: 'center' });
+    doc.text(`Placed: ${order.placedAt}`, w / 2, 35, { align: 'center' });
+
+    y = 52;
+    doc.setTextColor(50, 50, 50);
+    doc.setFontSize(13);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Delivery Details', 14, y);
+    y += 8;
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    const details = [
+      ['Passenger', order.passenger.name],
+      ['Phone', order.passenger.phone],
+      ['Coach / Seat', `${order.passenger.coach} / ${order.passenger.seat}`],
+      ['Payment', order.paymentMethod],
+    ];
+    details.forEach(([label, value]) => {
+      doc.setTextColor(120, 120, 120);
+      doc.text(label, 14, y);
+      doc.setTextColor(50, 50, 50);
+      doc.text(value, 80, y);
+      y += 6;
+    });
+
+    y += 6;
+    doc.setTextColor(50, 50, 50);
+    doc.setFontSize(13);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Order Items', 14, y);
+    y += 8;
+
+    // Table header
+    doc.setFillColor(245, 245, 245);
+    doc.rect(14, y - 5, w - 28, 8, 'F');
+    doc.setFontSize(9);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Item', 16, y);
+    doc.text('Qty', 130, y, { align: 'center' });
+    doc.text('Amount', w - 16, y, { align: 'right' });
+    y += 8;
+
+    doc.setTextColor(50, 50, 50);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    order.items.forEach((item) => {
+      doc.text(item.name, 16, y);
+      doc.text(String(item.quantity), 130, y, { align: 'center' });
+      doc.text(`₹${item.price * item.quantity}`, w - 16, y, { align: 'right' });
+      y += 7;
+    });
+
+    y += 4;
+    doc.setDrawColor(220, 220, 220);
+    doc.line(14, y, w - 14, y);
+    y += 8;
+
+    const totals = [
+      ['Subtotal', `₹${order.subtotal}`],
+      ['Delivery', order.delivery === 0 ? 'FREE' : `₹${order.delivery}`],
+      ['GST', `₹${order.tax}`],
+    ];
+    doc.setFontSize(10);
+    totals.forEach(([label, value]) => {
+      doc.setTextColor(120, 120, 120);
+      doc.text(label, 14, y);
+      doc.setTextColor(50, 50, 50);
+      doc.text(value, w - 16, y, { align: 'right' });
+      y += 7;
+    });
+
+    y += 2;
+    doc.line(14, y, w - 14, y);
+    y += 8;
+    doc.setFontSize(14);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(255, 107, 53);
+    doc.text('Total Paid', 14, y);
+    doc.text(`₹${order.total}`, w - 16, y, { align: 'right' });
+
+    y += 16;
+    doc.setFontSize(9);
+    doc.setTextColor(160, 160, 160);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Thank you for ordering with RailBite!', w / 2, y, { align: 'center' });
+
+    doc.save(`RailBite_Invoice_${order.orderId}.pdf`);
+  };
 
   if (!order) return null;
 
@@ -118,12 +222,20 @@ const OrderConfirmation = () => {
         <span>Placed at {order.placedAt}</span>
       </motion.div>
 
-      <button
-        onClick={() => navigate('/track')}
-        className="w-full gradient-primary text-primary-foreground py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
-      >
-        Track Your Order <ArrowRight className="h-4 w-4" />
-      </button>
+      <div className="flex gap-3">
+        <button
+          onClick={downloadInvoice}
+          className="flex-1 border border-primary text-primary py-3 rounded-lg font-semibold hover:bg-primary/10 transition-colors flex items-center justify-center gap-2"
+        >
+          <Download className="h-4 w-4" /> Download Invoice
+        </button>
+        <button
+          onClick={() => navigate('/track')}
+          className="flex-1 gradient-primary text-primary-foreground py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+        >
+          Track Your Order <ArrowRight className="h-4 w-4" />
+        </button>
+      </div>
     </main>
   );
 };

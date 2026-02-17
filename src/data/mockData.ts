@@ -277,3 +277,37 @@ export const offers = [
   { id: 'o2', title: 'Free Delivery', description: 'Orders above ₹299', code: 'FREEDEL', color: 'gradient-hero' },
   { id: 'o3', title: '₹50 Cashback', description: 'Pay via UPI', code: 'UPI50', color: 'gradient-primary' },
 ];
+
+export interface ComboMeal {
+  id: string;
+  name: string;
+  description: string;
+  items: string[];
+  originalPrice: number;
+  comboPrice: number;
+  image: string;
+  isVeg: boolean;
+  restaurant: string;
+  restaurantId: string;
+  offerId: string;
+}
+
+export const comboMeals: ComboMeal[] = [
+  // Flat 20% OFF combos (o1)
+  { id: 'c1', name: 'North Indian Feast', description: 'Paneer Butter Masala + 2 Butter Naan + Masala Chai', items: ['Paneer Butter Masala', '2 Butter Naan', 'Masala Chai'], originalPrice: 340, comboPrice: 272, image: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=400&h=300&fit=crop', isVeg: true, restaurant: 'Spice Junction', restaurantId: '1', offerId: 'o1' },
+  { id: 'c2', name: 'Biryani Bonanza', description: 'Chicken Biryani + Seekh Kebab + Cold Coffee', items: ['Chicken Biryani', 'Seekh Kebab', 'Cold Coffee'], originalPrice: 480, comboPrice: 384, image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=400&h=300&fit=crop', isVeg: false, restaurant: 'Royal Biryani House', restaurantId: '3', offerId: 'o1' },
+  { id: 'c3', name: 'South Indian Special', description: 'Masala Dosa + Idli Sambar + Filter Coffee', items: ['Masala Dosa', 'Idli Sambar', 'Filter Coffee'], originalPrice: 200, comboPrice: 160, image: 'https://images.unsplash.com/photo-1668236543090-82eb5eace672?w=400&h=300&fit=crop', isVeg: true, restaurant: 'South Express Kitchen', restaurantId: '2', offerId: 'o1' },
+  { id: 'c4', name: 'Tandoori Combo', description: 'Tandoori Chicken + Butter Naan + Lassi', items: ['Tandoori Chicken', 'Butter Naan', 'Lassi'], originalPrice: 375, comboPrice: 300, image: 'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=400&h=300&fit=crop', isVeg: false, restaurant: 'Tandoori Nights', restaurantId: '6', offerId: 'o1' },
+
+  // Free Delivery combos (o2)
+  { id: 'c5', name: 'Thali Express', description: 'Veg Thali + Filter Coffee + Fruit Bowl', items: ['Veg Thali', 'Filter Coffee', 'Fruit Bowl'], originalPrice: 320, comboPrice: 299, image: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=400&h=300&fit=crop', isVeg: true, restaurant: 'South Express Kitchen', restaurantId: '2', offerId: 'o2' },
+  { id: 'c6', name: 'Punjabi Power Pack', description: 'Butter Chicken + Dal Makhani + 2 Naan + Lassi', items: ['Butter Chicken', 'Dal Makhani', '2 Naan', 'Lassi'], originalPrice: 535, comboPrice: 449, image: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=400&h=300&fit=crop', isVeg: false, restaurant: 'Punjab Da Dhaba', restaurantId: '11', offerId: 'o2' },
+  { id: 'c7', name: 'Hyderabadi Royal', description: 'Hyderabadi Dum Biryani + Mirchi Ka Salan + Double Ka Meetha', items: ['Hyderabadi Dum Biryani', 'Mirchi Ka Salan', 'Double Ka Meetha'], originalPrice: 570, comboPrice: 470, image: 'https://images.unsplash.com/photo-1574653853027-5382a3d23a15?w=400&h=300&fit=crop', isVeg: false, restaurant: 'Hyderabadi Dastarkhwan', restaurantId: '13', offerId: 'o2' },
+  { id: 'c8', name: 'Gujarati Grand', description: 'Gujarati Thali + Dhokla + Shrikhand', items: ['Gujarati Thali', 'Dhokla', 'Shrikhand'], originalPrice: 390, comboPrice: 320, image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=400&h=300&fit=crop', isVeg: true, restaurant: 'Gujarati Thali House', restaurantId: '14', offerId: 'o2' },
+
+  // ₹50 Cashback combos (o3)
+  { id: 'c9', name: 'Street Food Fiesta', description: 'Pav Bhaji + Vada Pav + Cutting Chai', items: ['Pav Bhaji', 'Vada Pav', 'Cutting Chai'], originalPrice: 160, comboPrice: 139, image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=400&h=300&fit=crop', isVeg: true, restaurant: 'Bombay Street Eats', restaurantId: '9', offerId: 'o3' },
+  { id: 'c10', name: 'Chinese Dragon Box', description: 'Veg Fried Rice + Veg Spring Roll + Cold Coffee', items: ['Veg Fried Rice', 'Veg Spring Roll', 'Cold Coffee'], originalPrice: 320, comboPrice: 269, image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=400&h=300&fit=crop', isVeg: true, restaurant: 'Dragon Bowl', restaurantId: '7', offerId: 'o3' },
+  { id: 'c11', name: 'Roll & Sweet Combo', description: 'Chicken Kathi Roll + Egg Roll + Rosogolla', items: ['Chicken Kathi Roll', 'Egg Roll', 'Rosogolla'], originalPrice: 260, comboPrice: 219, image: 'https://images.unsplash.com/photo-1567337710282-00832b415979?w=400&h=300&fit=crop', isVeg: false, restaurant: 'Kolkata Roll Center', restaurantId: '10', offerId: 'o3' },
+  { id: 'c12', name: 'Goan Beach Platter', description: 'Fish Curry Rice + Prawn Fry + Bebinca', items: ['Fish Curry Rice', 'Prawn Fry', 'Bebinca'], originalPrice: 670, comboPrice: 549, image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&h=300&fit=crop', isVeg: false, restaurant: 'Coastal Catch', restaurantId: '15', offerId: 'o3' },
+];

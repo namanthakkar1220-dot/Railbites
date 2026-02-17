@@ -22,8 +22,10 @@ const ComboMeals = () => {
       image: combo.image,
       restaurant: combo.restaurant,
       isVeg: combo.isVeg,
+      comboOfferId: combo.offerId,
     });
-    toast.success(`${combo.name} combo added to cart!`);
+    const offer = offers.find(o => o.id === combo.offerId);
+    toast.success(`${combo.name} added! Coupon ${offer?.code || ''} auto-applied 🎉`);
   };
 
   return (

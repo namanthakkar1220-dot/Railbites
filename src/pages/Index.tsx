@@ -68,7 +68,8 @@ const Index = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 + i * 0.1 }}
-              className={`${offer.color} rounded-xl p-5 text-primary-foreground`}
+              onClick={() => navigate(`/combos?offer=${offer.id}`)}
+              className={`${offer.color} rounded-xl p-5 text-primary-foreground cursor-pointer hover:opacity-90 transition-opacity`}
             >
               <div className="flex items-center gap-2 mb-1">
                 <Percent className="h-4 w-4" />

@@ -1,14 +1,46 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Star, MapPin, Clock, Search, Filter, Train, X } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Star, MapPin, Clock, Search, Filter, Train, X, AlertTriangle } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { restaurants } from '@/data/mockData';
 import type { PnrDetails } from '@/data/mockPnr';
+
+function parseStationTime(timeStr: string): Date | null {
+  if (!timeStr || timeStr === '--') return null;
+  const now = new Date();
+  const [h, m] = timeStr.split(':').map(Number);
+  if (isNaN(h) || isNaN(m)) return null;
+  const t = new Date(now);
+  t.setHours(h, m, 0, 0);
+  if (t.getTime() < now.getTime() - 60 * 60 * 1000) t.setDate(t.getDate() + 1);
+  return t;
+}
+
+function getNextStation(pnr: PnrDetails) {
+  const now = new Date();
+  for (const stop of pnr.route) {
+    const t = parseStationTime(stop.arrival !== '--' ? stop.arrival : stop.departure);
+    if (t && t.getTime() > now.getTime()) return { stop, time: t };
+  }
+  const fallback = pnr.route[Math.min(1, pnr.route.length - 1)];
+  return { stop: fallback, time: new Date(now.getTime() + 25 * 60 * 1000) };
+}
+
+function formatCountdown(ms: number) {
+  if (ms <= 0) return { h: '00', m: '00', s: '00' };
+  const totalSec = Math.floor(ms / 1000);
+  return {
+    h: String(Math.floor(totalSec / 3600)).padStart(2, '0'),
+    m: String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0'),
+    s: String(totalSec % 60).padStart(2, '0'),
+  };
+}
 
 const Restaurants = () => {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [vegOnly, setVegOnly] = useState(false);
+  const [remaining, setRemaining] = useState<number>(0);
 
   const pnrDetails = useMemo<PnrDetails | null>(() => {
     try {
@@ -18,6 +50,15 @@ const Restaurants = () => {
       return null;
     }
   }, []);
+
+  const nextStation = useMemo(() => pnrDetails ? getNextStation(pnrDetails) : null, [pnrDetails]);
+
+  useEffect(() => {
+    if (!nextStation) return;
+    setRemaining(nextStation.time.getTime() - Date.now());
+    const interval = setInterval(() => setRemaining(nextStation.time.getTime() - Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [nextStation]);
 
   const routeStations = useMemo(() => {
     if (!pnrDetails) return null;
@@ -38,28 +79,76 @@ const Restaurants = () => {
     return matchSearch && (!vegOnly || r.isVeg);
   });
 
+  const { h, m, s } = formatCountdown(remaining);
+  const isUrgent = remaining > 0 && remaining < 10 * 60 * 1000;
+  const arrived = remaining <= 0 && !!nextStation;
+
   return (
     <main className="container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold mb-2">Restaurants Near Your Route</h1>
 
-      {pnrDetails ? (
-        <div className="flex items-center gap-2 mb-4 bg-primary/10 border border-primary/20 rounded-lg px-4 py-2.5 w-fit">
-          <Train className="h-4 w-4 text-primary shrink-0" />
-          <span className="text-sm font-medium text-primary">{pnrDetails.trainName}</span>
-          <span className="text-xs text-muted-foreground">— showing restaurants at your {pnrDetails.route.length} stops</span>
-          <button
-            onClick={() => { sessionStorage.removeItem('pnrDetails'); window.location.reload(); }}
-            className="ml-1 text-muted-foreground hover:text-foreground"
-            title="Clear PNR filter"
+      {pnrDetails && nextStation ? (
+        <>
+          {/* Countdown banner */}
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`rounded-xl border p-4 mb-4 ${isUrgent ? 'border-destructive/40 bg-destructive/5' : 'border-primary/20 bg-primary/5'}`}
           >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <Train className={`h-4 w-4 shrink-0 ${isUrgent ? 'text-destructive' : 'text-primary'}`} />
+                <div className="min-w-0">
+                  <span className={`text-sm font-semibold ${isUrgent ? 'text-destructive' : 'text-primary'}`}>
+                    {arrived ? '🚉 Train at station!' : `Next stop: ${nextStation.stop.station}`}
+                  </span>
+                  <span className="text-xs text-muted-foreground ml-2">{pnrDetails.trainName}</span>
+                </div>
+                {isUrgent && (
+                  <span className="flex items-center gap-1 text-xs text-destructive font-medium animate-pulse ml-auto sm:ml-0">
+                    <AlertTriangle className="h-3.5 w-3.5" /> Order now!
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2 sm:ml-auto">
+                {!arrived && (
+                  <div className="flex gap-1.5">
+                    {[{ val: h, label: 'h' }, { val: m, label: 'm' }, { val: s, label: 's' }].map(({ val, label }) => (
+                      <div key={label} className="flex items-baseline gap-0.5">
+                        <AnimatePresence mode="popLayout">
+                          <motion.span
+                            key={val}
+                            initial={{ y: -6, opacity: 0 }}
+                            animate={{ y: 0, opacity: 1 }}
+                            exit={{ y: 6, opacity: 0 }}
+                            transition={{ duration: 0.15 }}
+                            className={`text-lg font-bold tabular-nums ${isUrgent ? 'text-destructive' : 'text-primary'}`}
+                          >
+                            {val}
+                          </motion.span>
+                        </AnimatePresence>
+                        <span className="text-[10px] text-muted-foreground">{label}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <button
+                  onClick={() => { sessionStorage.removeItem('pnrDetails'); window.location.reload(); }}
+                  className="text-muted-foreground hover:text-foreground ml-2"
+                  title="Clear PNR filter"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        </>
       ) : (
         <p className="text-muted-foreground mb-4 text-sm">
           <button onClick={() => navigate('/')} className="text-primary underline underline-offset-2">Enter your PNR</button> to see restaurants only on your route
         </p>
       )}
+
 
       <div className="flex flex-col sm:flex-row gap-3 mb-8">
         <div className="flex-1 relative">

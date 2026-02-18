@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Clock, ChefHat, Truck, MapPin, Receipt, User } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { CheckCircle2, Clock, ChefHat, Truck, MapPin, Receipt, User, Train, AlertTriangle } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import type { PnrDetails } from '@/data/mockPnr';
 
 interface OrderDetails {
   orderId: string;
@@ -22,23 +23,166 @@ const steps = [
   { label: 'Delivered at Seat', icon: MapPin, time: 'ETA 1:05 PM', done: false },
 ];
 
+function parseStationTime(timeStr: string): Date | null {
+  if (!timeStr || timeStr === '--') return null;
+  const now = new Date();
+  const [h, m] = timeStr.split(':').map(Number);
+  if (isNaN(h) || isNaN(m)) return null;
+  const t = new Date(now);
+  t.setHours(h, m, 0, 0);
+  // If the time appears to be earlier today, assume it's tomorrow
+  if (t.getTime() < now.getTime() - 60 * 60 * 1000) {
+    t.setDate(t.getDate() + 1);
+  }
+  return t;
+}
+
+function formatCountdown(ms: number) {
+  if (ms <= 0) return { h: '00', m: '00', s: '00' };
+  const totalSec = Math.floor(ms / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return {
+    h: String(h).padStart(2, '0'),
+    m: String(m).padStart(2, '0'),
+    s: String(s).padStart(2, '0'),
+  };
+}
+
+// For demo: simulate a "current position" midway through route
+function getNextStation(pnr: PnrDetails) {
+  const now = new Date();
+  // Try to find a station whose arrival is in the future
+  for (const stop of pnr.route) {
+    const t = parseStationTime(stop.arrival !== '--' ? stop.arrival : stop.departure);
+    if (t && t.getTime() > now.getTime()) {
+      return { stop, time: t };
+    }
+  }
+  // Fallback: simulate next station ~25 min from now for demo
+  const fallback = pnr.route[Math.min(1, pnr.route.length - 1)];
+  const demoTime = new Date(now.getTime() + 25 * 60 * 1000);
+  return { stop: fallback, time: demoTime };
+}
+
+const StationCountdown = ({ pnr }: { pnr: PnrDetails }) => {
+  const next = useMemo(() => getNextStation(pnr), [pnr]);
+  const [remaining, setRemaining] = useState(() => next.time.getTime() - Date.now());
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setRemaining(next.time.getTime() - Date.now());
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [next]);
+
+  const { h, m, s } = formatCountdown(remaining);
+  const isUrgent = remaining > 0 && remaining < 10 * 60 * 1000; // < 10 min
+  const arrived = remaining <= 0;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -12 }}
+      animate={{ opacity: 1, y: 0 }}
+      className={`rounded-xl border p-5 mb-6 ${isUrgent ? 'border-destructive/40 bg-destructive/5' : 'border-primary/20 bg-primary/5'}`}
+    >
+      <div className="flex items-center gap-2 mb-3">
+        <Train className={`h-4 w-4 ${isUrgent ? 'text-destructive' : 'text-primary'}`} />
+        <span className={`text-sm font-semibold ${isUrgent ? 'text-destructive' : 'text-primary'}`}>
+          {arrived ? 'Train has arrived!' : 'Next Station Arrival'}
+        </span>
+        {isUrgent && (
+          <span className="ml-auto flex items-center gap-1 text-xs text-destructive font-medium animate-pulse">
+            <AlertTriangle className="h-3.5 w-3.5" /> Order now!
+          </span>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between mb-3">
+        <div>
+          <p className="font-bold text-base">{next.stop.station}</p>
+          <p className="text-xs text-muted-foreground">
+            {next.stop.arrival !== '--' ? `Arrives ${next.stop.arrival}` : `Departs ${next.stop.departure}`}
+          </p>
+        </div>
+        <div className={`text-right text-xs font-medium px-2 py-1 rounded-md ${isUrgent ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary'}`}>
+          {pnr.trainName}
+        </div>
+      </div>
+
+      {arrived ? (
+        <div className="text-center py-2 text-sm font-medium text-success">
+          🚉 Train is at the station — your food will be delivered shortly!
+        </div>
+      ) : (
+        <div className="flex gap-3 justify-center">
+          {[{ val: h, label: 'hrs' }, { val: m, label: 'min' }, { val: s, label: 'sec' }].map(({ val, label }) => (
+            <div key={label} className="flex flex-col items-center">
+              <AnimatePresence mode="popLayout">
+                <motion.div
+                  key={val}
+                  initial={{ y: -8, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: 8, opacity: 0 }}
+                  transition={{ duration: 0.15 }}
+                  className={`w-14 h-14 rounded-xl flex items-center justify-center text-2xl font-bold tabular-nums shadow-sm ${isUrgent ? 'bg-destructive text-destructive-foreground' : 'bg-primary text-primary-foreground'}`}
+                >
+                  {val}
+                </motion.div>
+              </AnimatePresence>
+              <span className="text-[10px] text-muted-foreground mt-1 uppercase tracking-wider">{label}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Route mini-map */}
+      <div className="flex gap-1 overflow-x-auto pt-4 pb-1">
+        {pnr.route.map((stop, i) => {
+          const isNext = stop.station === next.stop.station;
+          return (
+            <div key={i} className="flex items-center gap-1 shrink-0">
+              <div className="text-center">
+                <div className={`text-[10px] font-semibold ${isNext ? (isUrgent ? 'text-destructive' : 'text-primary') : 'text-muted-foreground'}`}>
+                  {stop.code}
+                </div>
+                <div className={`w-2.5 h-2.5 rounded-full mx-auto my-1 ${isNext ? (isUrgent ? 'bg-destructive ring-2 ring-destructive/30' : 'bg-primary ring-2 ring-primary/30') : 'bg-muted-foreground/40'}`} />
+              </div>
+              {i < pnr.route.length - 1 && (
+                <div className={`w-6 h-0.5 mb-1 ${i < pnr.route.indexOf(next.stop) ? 'bg-primary/60' : 'bg-border'}`} />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+};
+
 const OrderTracking = () => {
   const navigate = useNavigate();
   const [order, setOrder] = useState<OrderDetails | null>(null);
+  const [pnr, setPnr] = useState<PnrDetails | null>(null);
 
   useEffect(() => {
-    const data = sessionStorage.getItem('lastOrder');
-    if (data) setOrder(JSON.parse(data));
+    const orderData = sessionStorage.getItem('lastOrder');
+    if (orderData) setOrder(JSON.parse(orderData));
+    const pnrData = sessionStorage.getItem('pnrDetails');
+    if (pnrData) setPnr(JSON.parse(pnrData));
   }, []);
 
   return (
     <main className="container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold mb-2">Track Your Order</h1>
-      <p className="text-muted-foreground mb-8">
+      <p className="text-muted-foreground mb-6">
         {order ? `Order #${order.orderId}` : 'Order #RB20260213001'}
       </p>
 
       <div className="max-w-xl mx-auto">
+        {/* Station countdown — shown when PNR is available */}
+        {pnr && <StationCountdown pnr={pnr} />}
+
         {/* Progress steps */}
         <div className="bg-card rounded-xl border p-8">
           <div className="space-y-0">
@@ -120,7 +264,7 @@ const OrderTracking = () => {
               <>
                 <div className="flex justify-between"><span className="text-muted-foreground">Train</span><span>Rajdhani Express (12951)</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Coach / Seat</span><span>S4 / 42</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Delivery Station</span><span>Nagpur Junction</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Delivery Station</span><span>Kanpur Central</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Expected Arrival</span><span>1:05 PM</span></div>
               </>
             )}

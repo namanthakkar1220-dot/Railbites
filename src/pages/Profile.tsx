@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { User, Train, Heart, Clock, Plus, Trash2, Star, MapPin, ChevronRight, Edit2, Save, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { restaurants } from '@/data/mockData';
+import { supabase } from '@/supabaseClient';
 import { toast } from 'sonner';
 
 interface Passenger {
@@ -24,8 +25,9 @@ interface Order {
 }
 
 const mockPassengers: Passenger[] = [
-  { id: 'p1', name: 'Rahul Sharma', age: '32', gender: 'Male', berth: 'Lower' },
-  { id: 'p2', name: 'Priya Sharma', age: '28', gender: 'Female', berth: 'Upper' },
+  { id: 'p1', name: 'Naman Thakkar', age: '20', gender: 'Male', berth: 'Lower' },
+  { id: 'p2', name: 'Roshan Jadhav', age: '21', gender: 'Male', berth: 'Upper' },
+  { id: 'p3', name: 'Aditya Patil', age: '22', gender: 'Male', berth: 'Upper' },
 ];
 
 const mockOrders: Order[] = [
@@ -50,8 +52,43 @@ const Profile = () => {
   const [showAddPassenger, setShowAddPassenger] = useState(false);
   const [newPassenger, setNewPassenger] = useState<Omit<Passenger, 'id'>>({ name: '', age: '', gender: 'Male', berth: 'Lower' });
   const [editingProfile, setEditingProfile] = useState(false);
-  const [profileData, setProfileData] = useState({ name: 'Rahul Sharma', phone: '9876543210', email: 'rahul.sharma@email.com' });
+  const [profileData, setProfileData] = useState({ name: 'Naman Thakkar', phone: '9322143023', email: 'naman20@gmail.com' });
   const [favorites, setFavorites] = useState(mockFavorites);
+  const [orders, setOrders] = useState<any[]>(mockOrders);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+
+  useEffect(() => {
+    if (activeTab === 'orders') {
+      const fetchOrders = async () => {
+        setLoadingOrders(true);
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data, error } = await supabase
+            .from('orders')
+            .select(`
+              *,
+              order_items( quantity, name_at_time )
+            `)
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false });
+
+          if (data && data.length > 0) {
+            setOrders(data.map(o => ({
+              id: o.id.split('-')[0].toUpperCase(),
+              date: new Date(o.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+              train: o.train_name || o.train_number || 'Train Route',
+              station: o.station_code,
+              items: o.order_items ? o.order_items.map((i: any) => `${i.name_at_time} x${i.quantity}`) : [],
+              total: o.total_amount,
+              status: o.status || 'Order Received'
+            })));
+          }
+        }
+        setLoadingOrders(false);
+      };
+      fetchOrders();
+    }
+  }, [activeTab]);
 
   const handleAddPassenger = () => {
     if (!newPassenger.name.trim() || !newPassenger.age.trim()) {
@@ -74,7 +111,7 @@ const Profile = () => {
     toast.success('Removed from favorites');
   };
 
-  const statusColor = (status: Order['status']) => {
+  const statusColor = (status: string) => {
     if (status === 'Delivered') return 'bg-success/10 text-success';
     if (status === 'Cancelled') return 'bg-accent/10 text-accent';
     return 'bg-primary/10 text-primary';
@@ -230,32 +267,46 @@ const Profile = () => {
             {activeTab === 'orders' && (
               <motion.div key="orders" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-4">
                 <h2 className="text-xl font-bold">Order History</h2>
-                {mockOrders.map((order, i) => (
-                  <motion.div key={order.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="bg-card rounded-xl border p-5">
-                    <div className="flex items-start justify-between mb-3">
-                      <div>
-                        <p className="text-xs text-muted-foreground">#{order.id}</p>
-                        <h3 className="font-semibold text-sm mt-0.5">{order.train}</h3>
+                {loadingOrders ? (
+                  <div className="text-center py-12 text-muted-foreground">
+                    <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
+                    Loading your orders...
+                  </div>
+                ) : orders.length === 0 ? (
+                  <div className="text-center py-12 text-muted-foreground">
+                    <Clock className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                    <p>No past orders found</p>
+                  </div>
+                ) : (
+                  orders.map((order, i) => (
+                    <motion.div key={order.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="bg-card rounded-xl border p-5">
+                      <div className="flex items-start justify-between mb-3">
+                        <div>
+                          <p className="text-xs text-muted-foreground">#{order.id}</p>
+                          <h3 className="font-semibold text-sm mt-0.5">{order.train}</h3>
+                        </div>
+                        <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${statusColor(order.status)}`}>
+                          {order.status}
+                        </span>
                       </div>
-                      <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${statusColor(order.status)}`}>
-                        {order.status}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-4 text-xs text-muted-foreground mb-3">
-                      <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {order.date}</span>
-                      <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {order.station}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm text-muted-foreground">{order.items.join(', ')}</p>
-                      <p className="font-bold text-sm">₹{order.total}</p>
-                    </div>
-                    {order.status === 'Delivered' && (
-                      <button onClick={() => navigate('/menu')} className="mt-3 text-sm text-primary font-medium flex items-center gap-1 hover:underline">
-                        Reorder <ChevronRight className="h-3 w-3" />
-                      </button>
-                    )}
-                  </motion.div>
-                ))}
+                      <div className="flex items-center gap-4 text-xs text-muted-foreground mb-3">
+                        <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {order.date}</span>
+                        <span className="flex items-center gap-1"><MapPin className="h-3 w-3" /> {order.station}</span>
+                      </div>
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <p className="text-sm text-muted-foreground">
+                          {order.items.length > 0 ? order.items.join(', ') : 'No items listed'}
+                        </p>
+                        <p className="font-bold text-sm">₹{order.total}</p>
+                      </div>
+                      {order.status === 'Delivered' && (
+                        <button onClick={() => navigate('/menu')} className="mt-4 w-full sm:w-auto text-sm text-primary font-medium flex items-center justify-center gap-1 hover:underline bg-primary/5 px-4 py-2 rounded-lg transition-colors">
+                          Reorder from {order.station} <ChevronRight className="h-4 w-4" />
+                        </button>
+                      )}
+                    </motion.div>
+                  ))
+                )}
               </motion.div>
             )}
 

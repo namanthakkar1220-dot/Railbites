@@ -7,11 +7,52 @@ const CartPage = () => {
   const { items, updateQuantity, removeItem, clearCart, totalPrice } = useCart();
   const navigate = useNavigate();
 
+  const lastOrderStr = sessionStorage.getItem('lastOrder');
+  const lastOrder = lastOrderStr ? JSON.parse(lastOrderStr) : null;
+
   const deliveryCharge = totalPrice > 299 ? 0 : 30;
   const tax = Math.round(totalPrice * 0.05);
   const grandTotal = totalPrice + deliveryCharge + tax;
 
   if (items.length === 0) {
+    if (lastOrder) {
+      return (
+        <main className="container mx-auto px-4 py-8 max-w-2xl">
+          <h2 className="text-2xl font-bold mb-6">Recent Order Details</h2>
+          <div className="bg-card rounded-xl border p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="font-semibold text-lg text-primary">Order {lastOrder.orderId || lastOrder.id}</h3>
+              <span className="text-sm text-muted-foreground">{lastOrder.placedAt || 'Just now'}</span>
+            </div>
+            <div className="space-y-3 mb-4 border-b border-t py-4">
+              {lastOrder.items?.filter((i:any) => !i._meta).map((item: any, i: number) => (
+                <div key={i} className="flex justify-between text-sm">
+                  <span>{item.name} × {item.quantity}</span>
+                  <span className="font-medium">₹{item.price * item.quantity}</span>
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-between font-bold text-lg mb-6">
+              <span>Total Paid</span>
+              <span>₹{lastOrder.total || lastOrder.total_amount}</span>
+            </div>
+            <button
+               onClick={() => navigate('/track')}
+               className="w-full gradient-primary text-primary-foreground py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity"
+            >
+              Track Order Live
+            </button>
+            <button
+               onClick={() => navigate('/menu')}
+               className="w-full mt-3 border text-foreground py-3 rounded-lg font-semibold hover:bg-muted transition-colors"
+            >
+               Order Again
+            </button>
+          </div>
+        </main>
+      );
+    }
+
     return (
       <main className="container mx-auto px-4 py-20 text-center">
         <ShoppingBag className="h-16 w-16 mx-auto text-muted-foreground/40 mb-4" />

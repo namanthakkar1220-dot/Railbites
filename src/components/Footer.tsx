@@ -17,9 +17,9 @@ const Footer = () => (
         <div>
           <h4 className="font-semibold text-background mb-3 text-sm">Quick Links</h4>
           <div className="space-y-2">
-            {['/', '/restaurants', '/menu', '/track'].map((path, i) => (
+            {['/', '/restaurants', '/menu', '/track', '/admin'].map((path, i) => (
               <Link key={path} to={path} className="block text-sm text-background/60 hover:text-primary transition-colors">
-                {['Home', 'Restaurants', 'Menu', 'Track Order'][i]}
+                {['Home', 'Restaurants', 'Menu', 'Track Order', 'Admin Panel'][i]}
               </Link>
             ))}
           </div>

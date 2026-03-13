@@ -1,42 +1,85 @@
-import { useState } from 'react';
+import { getPNRStatus } from "../api/pnrApi";
 import { useNavigate } from 'react-router-dom';
-import { Search, MapPin, Clock, Star, ArrowRight, Percent, Train, AlertCircle } from 'lucide-react';
+import { Search, MapPin, Clock, Star, ArrowRight, Percent, Train, AlertCircle, User, Calendar, ChevronRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { restaurants, offers } from '@/data/mockData';
-import { lookupPnr, type PnrDetails } from '@/data/mockPnr';
 import heroImage from '@/assets/hero-train-food.jpg';
+import { supabase } from "../supabaseClient";
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 const Index = () => {
   const [pnr, setPnr] = useState('');
-  const [pnrResult, setPnrResult] = useState<PnrDetails | null>(null);
+  const [pnrResult, setPnrResult] = useState<any>(null);
   const [pnrError, setPnrError] = useState('');
   const [searching, setSearching] = useState(false);
   const navigate = useNavigate();
+  const [showStations, setShowStations] = useState(false);
+  const [selectedStation, setSelectedStation] = useState<any>(null);
 
-  const handlePnrSearch = () => {
-    if (pnr.length !== 10) {
-      setPnrError('Please enter a valid 10-digit PNR number');
-      setPnrResult(null);
-      return;
-    }
-    setPnrError('');
-    setSearching(true);
-    // Simulate API delay
-    setTimeout(() => {
-      const result = lookupPnr(pnr);
-      if (result) {
-        setPnrResult(result);
-        sessionStorage.setItem('pnrDetails', JSON.stringify(result));
-      } else {
-        setPnrError('Invalid PNR number');
+  const handlePnrSearch = async () => {
+    try {
+      if (!pnr || pnr.length !== 10) {
+        setPnrError('Please enter a valid 10-digit PNR number');
+        return;
       }
+      setSearching(true);
+      setPnrError('');
+      
+      const data = await getPNRStatus(pnr);
+      
+      // Navigate to dashboard where pnr flow is handled well
+      localStorage.setItem('currentPnrDetails', JSON.stringify(data));
+      setPnrResult(data);
+      
+    } catch (err: any) {
+      setPnrError(err.message || 'Failed to fetch PNR status');
+      setPnrResult(null);
+    } finally {
       setSearching(false);
-    }, 800);
+    }
   };
 
-  const handleProceedToRestaurants = () => {
-    navigate('/restaurants');
+  const navigateToRestaurants = () => {
+    if (pnrResult?.trainNumber) {
+      navigate(`/route?train=${pnrResult.trainNumber}`);
+    } else {
+      navigate('/restaurants');
+    }
   };
+  {pnrResult && (
+  <div className="mt-5">
+
+    {/* Filter Button */}
+    <div className="flex justify-between items-center mb-2">
+      <h3 className="text-white text-sm">Select Station</h3>
+      <button
+        onClick={() => setShowStations(prev => !prev)}
+        className="bg-primary text-white px-3 py-1 rounded"
+      >
+        {showStations ? "Hide" : "Show"} Route
+      </button>
+    </div>
+
+    {/* Horizontal Stations */}
+    {showStations && (
+      <div className="flex gap-3 overflow-x-auto">
+        {pnrResult?.route?.map((station: any, index: number) => (
+          <div
+            key={index}
+            onClick={() => setSelectedStation(station)}
+            className="min-w-[120px] bg-white/10 text-white p-2 rounded cursor-pointer"
+          >
+            <div>{station.code}</div>
+            <div className="text-xs">{station.name}</div>
+          </div>
+        ))}
+      </div>
+    )}
+
+  </div>
+)}
 
   return (
     <main>
@@ -86,67 +129,132 @@ const Index = () => {
                 {pnrError}
               </div>
             )}
+            {/* ✅ STATION FILTER + HORIZONTAL SCROLL */}
+{pnrResult?.route?.length > 0 && (
+  <div className="mt-6">
+
+    {/* Filter Button */}
+    <div className="flex items-center justify-between mb-3">
+      <h3 className="text-white text-sm font-semibold">Select Station</h3>
+      <button
+        onClick={() => setShowStations(prev => !prev)}
+        className="text-xs bg-primary text-white px-3 py-1 rounded-md"
+      >
+        {showStations ? "Hide" : "Show"} Route
+      </button>
+    </div>
+
+    {/* Horizontal Scroll Stations */}
+    {showStations && (
+      <div className="flex gap-3 overflow-x-auto pb-2">
+        {pnrResult.route.map((station: any, index: number) => (
+          <div
+            key={index}
+            onClick={() => setSelectedStation(station)}
+            className={`min-w-[120px] cursor-pointer px-3 py-2 rounded-lg text-center text-xs 
+              ${selectedStation?.code === station.code 
+                ? "bg-primary text-white" 
+                : "bg-white/10 text-white"}`}
+          >
+            <div className="font-semibold">{station.code}</div>
+            <div className="text-[10px] opacity-70">
+              {station.name}
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+)}
           </motion.div>
         </div>
       </section>
 
-      {/* PNR Result */}
+      {/* PNR Result Details Section */}
       {pnrResult && (
-        <section className="container mx-auto px-4 -mt-6 relative z-10 mb-6">
+        <section className="container mx-auto max-w-4xl px-4 relative z-10 mb-12 -mt-10">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-card rounded-xl border shadow-lg p-6"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="animate-in fade-in slide-in-from-bottom-4 duration-500"
           >
-            <div className="flex items-center gap-2 mb-4">
-              <Train className="h-5 w-5 text-primary" />
-              <h2 className="font-bold text-lg">PNR Status — {pnrResult.pnr}</h2>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-              <div className="space-y-2 text-sm">
-                <div><span className="text-muted-foreground">Train:</span> <strong>{pnrResult.trainName}</strong> ({pnrResult.trainNumber})</div>
-                <div><span className="text-muted-foreground">Date:</span> <strong>{pnrResult.journeyDate}</strong></div>
-                <div><span className="text-muted-foreground">From:</span> <strong>{pnrResult.from.station}</strong> at {pnrResult.from.departure}</div>
-                <div><span className="text-muted-foreground">To:</span> <strong>{pnrResult.to.station}</strong> at {pnrResult.to.arrival}</div>
-              </div>
-              <div>
-                <h4 className="font-semibold text-sm mb-2">Passengers</h4>
-                <div className="space-y-1.5">
-                  {pnrResult.passengers.map((p, i) => (
-                    <div key={i} className="flex items-center gap-3 text-sm bg-muted/50 rounded-lg px-3 py-2">
-                      <span className="font-medium">{p.name}</span>
-                      <span className="text-muted-foreground text-xs">{p.age}/{p.gender}</span>
-                      <span className="ml-auto text-xs font-mono">{p.coach}-{p.seat}</span>
-                      <span className="text-success text-xs font-bold">{p.status}</span>
+            <Card className="shadow-lg border-primary/20 bg-card">
+              <CardHeader>
+                <CardTitle className="text-2xl flex items-center gap-2">
+                  <Search className="h-6 w-6 text-primary" />
+                  Journey Details for PNR: {pnrResult.pnr}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-muted/40 p-6 rounded-xl">
+                  {/* Train Info */}
+                  <div className="space-y-4">
+                    <div className="flex items-start gap-3">
+                      <div className="bg-primary/20 p-2 rounded-full">
+                        <Train className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Train</p>
+                        <p className="font-semibold text-lg">{pnrResult.trainNumber} - {pnrResult.trainName}</p>
+                      </div>
                     </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Route */}
-            <div className="mb-4">
-              <h4 className="font-semibold text-sm mb-2">Route</h4>
-              <div className="flex gap-1 overflow-x-auto pb-2">
-                {pnrResult.route.map((stop, i) => (
-                  <div key={i} className="flex items-center gap-1 shrink-0">
-                    <div className="text-center">
-                      <div className="text-xs font-medium">{stop.code}</div>
-                      <div className="w-3 h-3 rounded-full bg-primary mx-auto my-1" />
-                      <div className="text-[10px] text-muted-foreground">{stop.arrival !== '--' ? stop.arrival : stop.departure}</div>
+                    
+                    <div className="flex items-start gap-3">
+                      <div className="bg-primary/20 p-2 rounded-full">
+                        <MapPin className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Route</p>
+                        <p className="font-medium">{pnrResult.boardingStation} → {pnrResult.destinationStation}</p>
+                      </div>
                     </div>
-                    {i < pnrResult.route.length - 1 && <div className="w-8 h-0.5 bg-primary/30 mt-[-4px]" />}
+                    
+                    <div className="flex items-start gap-3">
+                      <div className="bg-primary/20 p-2 rounded-full">
+                        <Calendar className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Date of Journey</p>
+                        <p className="font-medium">
+                          {new Date(pnrResult.dateOfJourney).toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' })}
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                ))}
-              </div>
-            </div>
 
-            <button
-              onClick={handleProceedToRestaurants}
-              className="gradient-primary text-primary-foreground px-6 py-3 rounded-lg font-semibold text-sm hover:opacity-90 transition-opacity flex items-center gap-2"
-            >
-              Browse Restaurants on Your Route <ArrowRight className="h-4 w-4" />
-            </button>
+                  {/* Passenger Info */}
+                  <div className="bg-card p-4 rounded-lg border shadow-sm">
+                    <h4 className="font-semibold mb-3 flex items-center gap-2">
+                      <User className="h-4 w-4" />
+                      Passenger details ({pnrResult.passengerInfo?.length || 0})
+                    </h4>
+                    <div className="space-y-3">
+                      {pnrResult.passengerInfo?.map((p: any, index: number) => (
+                        <div key={index} className="flex justify-between items-center border-b last:border-0 pb-2 last:pb-0">
+                          <div>
+                            <span className="text-sm text-muted-foreground">Passenger {index + 1}</span>
+                            <p className="font-medium">Coach {p.coach}, Seat {p.seatNumber}</p>
+                          </div>
+                          <div className="bg-success/10 text-success px-3 py-1 rounded-full text-sm font-semibold">
+                            {p.status}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-6 flex justify-end">
+                  <Button 
+                    onClick={navigateToRestaurants}
+                    className="w-full md:w-auto text-lg py-6 group gradient-primary border-0"
+                  >
+                    View Train Route & Food Options
+                    <ChevronRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           </motion.div>
         </section>
       )}

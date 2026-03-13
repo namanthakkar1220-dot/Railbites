@@ -1,8 +1,22 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Clock, ChefHat, Truck, MapPin, Receipt, User, Train, AlertTriangle } from 'lucide-react';
+import { CheckCircle2, Clock, ChefHat, Truck, MapPin, Receipt, User, Train, AlertTriangle, Store, Download, Compass } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import type { PnrDetails } from '@/data/mockPnr';
+export interface PnrDetails {
+  pnr: string;
+  trainName: string;
+  trainNumber: string;
+  route: {
+    station: string;
+    code: string;
+    arrival: string;
+    departure: string;
+    day: number;
+    distance: number;
+  }[];
+}
+import { toast } from 'sonner';
+import { generateInvoicePDF } from '@/utils/generateInvoice';
 
 interface OrderDetails {
   orderId: string;
@@ -52,6 +66,14 @@ function formatCountdown(ms: number) {
 
 // For demo: simulate a "current position" midway through route
 function getNextStation(pnr: PnrDetails) {
+  if (!pnr.route || pnr.route.length === 0) {
+    // Return a dummy safe value if route is empty
+    return { 
+      stop: { station: 'Destination', arrival: '--', departure: '--', code: 'END', day: 1, distance: 0 }, 
+      time: new Date(Date.now() + 25 * 60 * 1000) 
+    };
+  }
+
   const now = new Date();
   // Try to find a station whose arrival is in the future
   for (const stop of pnr.route) {
@@ -162,21 +184,82 @@ const StationCountdown = ({ pnr }: { pnr: PnrDetails }) => {
 
 const OrderTracking = () => {
   const navigate = useNavigate();
-  const [order, setOrder] = useState<OrderDetails | null>(null);
+  const [order, setOrder] = useState<any>(null);
   const [pnr, setPnr] = useState<PnrDetails | null>(null);
+  const prevOrderRef = useRef<any>(null);
+
+  const fetchRealTimeStatus = async () => {
+    try {
+      // In a real app we'd get the actual PNR from the session. 
+      const pnrData = JSON.parse(sessionStorage.getItem('pnrDetails') || '{}');
+      if (!pnrData.pnr) return;
+
+      const response = await fetch(`http://localhost:5000/api/orders/${pnrData.pnr}`);
+      const data = await response.json();
+
+      if (data.success && data.orders.length > 0) {
+        const newOrder = data.orders[0]; // highest/latest order
+        
+        setOrder((currentOrder: any) => {
+          // Detect status change to ACCEPTED
+          if (
+            currentOrder && 
+            currentOrder.order_status === 'PLACED' && 
+            newOrder.order_status === 'ACCEPTED'
+          ) {
+            const vendorName = newOrder.vendor_id ? newOrder.vendor_id.replace('Accepted by: ', '') : 'Vendor';
+            toast.success(`🎉 Great news! ${vendorName} has accepted your order. They are preparing your food now!`, {
+              duration: 8000,
+              icon: '👨‍🍳',
+            });
+          }
+          return newOrder;
+        });
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   useEffect(() => {
-    const orderData = sessionStorage.getItem('lastOrder');
-    if (orderData) setOrder(JSON.parse(orderData));
+    // Initial fetch
+    fetchRealTimeStatus();
     const pnrData = sessionStorage.getItem('pnrDetails');
     if (pnrData) setPnr(JSON.parse(pnrData));
+
+    // Poll every 5 seconds for live UI updates!
+    const interval = setInterval(fetchRealTimeStatus, 5000);
+    return () => clearInterval(interval);
   }, []);
+
+  // Map backend status to UI steps
+  const getDynamicSteps = () => {
+    const s = order?.order_status || 'PLACED';
+    
+    // Status severity ranking
+    const statusLevels = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'];
+    const currentLevel = statusLevels.indexOf(s);
+
+    const meta = order?.items?.find((i: any) => i._meta) || {};
+    const expectedArrival = meta.expectedArrival || 'TBD';
+    const vendorName = order?.vendor_id ? order.vendor_id.replace('Accepted by: ', '') : '';
+
+    return [
+      { label: 'Order Placed', icon: CheckCircle2, time: 'Pending', done: currentLevel >= 0 },
+      { label: vendorName ? `Accepted by ${vendorName}` : 'Vendor Accepted', icon: Store, time: 'Confirmed', done: currentLevel >= 1 },
+      { label: 'Preparing Food', icon: ChefHat, time: 'Cooking', done: currentLevel >= 2 },
+      { label: 'Out for Delivery', icon: Truck, time: `Seat ETA: ${expectedArrival}`, done: currentLevel >= 3 },
+      { label: 'Delivered at Seat', icon: MapPin, time: 'Arrived', done: currentLevel >= 4 },
+    ];
+  };
+
+  const steps = getDynamicSteps();
 
   return (
     <main className="container mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold mb-2">Track Your Order</h1>
       <p className="text-muted-foreground mb-6">
-        {order ? `Order #${order.orderId}` : 'Order #RB20260213001'}
+        {order ? `PNR #${order.pnr_number}` : 'Loading...'}
       </p>
 
       <div className="max-w-xl mx-auto">
@@ -195,17 +278,17 @@ const OrderTracking = () => {
                 className="flex gap-4"
               >
                 <div className="flex flex-col items-center">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${step.done ? 'gradient-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
-                    <step.icon className="h-5 w-5" />
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${step.done ? 'gradient-primary text-primary-foreground shadow-md' : 'bg-muted text-muted-foreground'}`}>
+                    <step.icon className={`h-5 w-5 ${step.done && i === steps.filter(s => s.done).length -1 ? 'animate-pulse' : ''}`} />
                   </div>
                   {i < steps.length - 1 && (
                     <div className={`w-0.5 h-16 ${step.done ? 'bg-primary' : 'bg-border'}`} />
                   )}
                 </div>
                 <div className="pb-10">
-                  <h3 className={`font-semibold text-sm ${step.done ? '' : 'text-muted-foreground'}`}>{step.label}</h3>
+                  <h3 className={`font-semibold text-sm ${step.done ? 'text-foreground' : 'text-muted-foreground'}`}>{step.label}</h3>
                   <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                    <Clock className="h-3 w-3" /> {step.time}
+                    <Clock className="h-3 w-3" /> {step.done ? step.time : 'Waiting...'}
                   </p>
                 </div>
               </motion.div>
@@ -226,7 +309,7 @@ const OrderTracking = () => {
               <h3 className="font-bold">Ordered Items</h3>
             </div>
             <div className="space-y-2">
-              {order.items.map((item, i) => (
+              {(order.items || []).filter((item: any) => !item._meta).map((item: any, i: number) => (
                 <div key={i} className="flex justify-between text-sm">
                   <span>{item.name} × {item.quantity}</span>
                   <span className="font-medium">₹{item.price * item.quantity}</span>
@@ -268,6 +351,50 @@ const OrderTracking = () => {
                 <div className="flex justify-between"><span className="text-muted-foreground">Expected Arrival</span><span>1:05 PM</span></div>
               </>
             )}
+            
+            {/* Download and Track Action Buttons */}
+            <div className="pt-4 mt-2 border-t flex flex-col sm:flex-row gap-3">
+              <button 
+                onClick={() => {
+                  let activeOrder = order;
+                  if (!activeOrder) {
+                    const stored = sessionStorage.getItem('lastOrder');
+                    if (stored) activeOrder = JSON.parse(stored);
+                  }
+                  
+                  if (!activeOrder) {
+                    toast.error("Order details still loading. Please wait a moment.");
+                    return;
+                  }
+                  toast.success("Downloading Invoice PDF...");
+                  try {
+                    generateInvoicePDF(activeOrder);
+                  } catch (e) {
+                    toast.error("Failed to generate PDF");
+                    console.error(e);
+                  }
+                }}
+                className="flex flex-1 items-center justify-center gap-2 px-4 py-2 border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+                title="Download your order receipt"
+              >
+                <Download className="h-4 w-4" /> Download Invoice
+              </button>
+              
+              <button 
+                onClick={() => {
+                  if (pnr) {
+                    navigate(`/route?train=${pnr.trainNumber}`);
+                  } else {
+                    toast.info("Navigating to live tracker...");
+                    setTimeout(() => navigate("/dashboard"), 1000);
+                  }
+                }}
+                className="flex flex-1 items-center justify-center gap-2 px-4 py-2 bg-primary/10 text-primary rounded-lg text-sm font-medium hover:bg-primary/20 transition-colors"
+                title="See live train timetable"
+              >
+                <Compass className="h-4 w-4" /> Track Live Train
+              </button>
+            </div>
           </div>
         </motion.div>
       </div>

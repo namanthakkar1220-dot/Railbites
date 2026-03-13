@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Receipt, MapPin, Clock, ArrowRight, Download } from 'lucide-react';
+import { CheckCircle2, Receipt, MapPin, Clock, ArrowRight, Download, MessageSquare, Mail } from 'lucide-react';
 import { motion } from 'framer-motion';
-import jsPDF from 'jspdf';
+import { generateInvoicePDF } from '@/utils/generateInvoice';
+import { toast } from 'sonner';
 
 interface OrderDetails {
   orderId: string;
@@ -17,11 +18,15 @@ interface OrderDetails {
   appliedOffer?: { title: string; code: string } | null;
   passenger: { name: string; phone: string; coach: string; seat: string };
   placedAt: string;
+  isGroupOrder?: boolean;
+  passengerCount?: number;
 }
 
 const OrderConfirmation = () => {
   const navigate = useNavigate();
   const [order, setOrder] = useState<OrderDetails | null>(null);
+  const [smsSent, setSmsSent] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
 
   useEffect(() => {
     const data = sessionStorage.getItem('lastOrder');
@@ -32,107 +37,69 @@ const OrderConfirmation = () => {
     setOrder(JSON.parse(data));
   }, [navigate]);
 
+  const sendSMSConfirmation = async () => {
+    if (!order || smsSent) return;
+    
+    try {
+      const response = await fetch('/api/send-sms', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          to: order.passenger.phone,
+          message: `Your Railbites order has been successfully placed. Your food will be delivered to Coach ${order.passenger.coach}, Seat ${order.passenger.seat} at your selected station. Order ID: ${order.orderId}. Thank you for ordering with Railbites.`
+        })
+      });
+      
+      if (response.ok) {
+        setSmsSent(true);
+        toast.success('SMS confirmation sent successfully!');
+      } else {
+        throw new Error('Failed to send SMS');
+      }
+    } catch (error) {
+      console.error('SMS error:', error);
+      toast.error('Failed to send SMS confirmation');
+    }
+  };
+
+  const sendEmailConfirmation = async () => {
+    if (!order || emailSent) return;
+    
+    try {
+      const response = await fetch('/api/send-email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          to: order.passenger.email || 'customer@railbites.com',
+          order: order
+        })
+      });
+      
+      if (response.ok) {
+        setEmailSent(true);
+        toast.success('Email confirmation sent successfully!');
+      } else {
+        throw new Error('Failed to send email');
+      }
+    } catch (error) {
+      console.error('Email error:', error);
+      toast.error('Failed to send email confirmation');
+    }
+  };
+
   const downloadInvoice = () => {
     if (!order) return;
-    const doc = new jsPDF();
-    const w = doc.internal.pageSize.getWidth();
-    let y = 20;
-
-    doc.setFillColor(255, 107, 53);
-    doc.rect(0, 0, w, 40, 'F');
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(22);
-    doc.setFont('helvetica', 'bold');
-    doc.text('RailBite Invoice', w / 2, 18, { align: 'center' });
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'normal');
-    doc.text(`Order #${order.orderId}`, w / 2, 28, { align: 'center' });
-    doc.text(`Placed: ${order.placedAt}`, w / 2, 35, { align: 'center' });
-
-    y = 52;
-    doc.setTextColor(50, 50, 50);
-    doc.setFontSize(13);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Delivery Details', 14, y);
-    y += 8;
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    const details = [
-      ['Passenger', order.passenger.name],
-      ['Phone', order.passenger.phone],
-      ['Coach / Seat', `${order.passenger.coach} / ${order.passenger.seat}`],
-      ['Payment', order.paymentMethod],
-    ];
-    details.forEach(([label, value]) => {
-      doc.setTextColor(120, 120, 120);
-      doc.text(label, 14, y);
-      doc.setTextColor(50, 50, 50);
-      doc.text(value, 80, y);
-      y += 6;
-    });
-
-    y += 6;
-    doc.setTextColor(50, 50, 50);
-    doc.setFontSize(13);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Order Items', 14, y);
-    y += 8;
-
-    // Table header
-    doc.setFillColor(245, 245, 245);
-    doc.rect(14, y - 5, w - 28, 8, 'F');
-    doc.setFontSize(9);
-    doc.setTextColor(100, 100, 100);
-    doc.text('Item', 16, y);
-    doc.text('Qty', 130, y, { align: 'center' });
-    doc.text('Amount', w - 16, y, { align: 'right' });
-    y += 8;
-
-    doc.setTextColor(50, 50, 50);
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    order.items.forEach((item) => {
-      doc.text(item.name, 16, y);
-      doc.text(String(item.quantity), 130, y, { align: 'center' });
-      doc.text(`₹${item.price * item.quantity}`, w - 16, y, { align: 'right' });
-      y += 7;
-    });
-
-    y += 4;
-    doc.setDrawColor(220, 220, 220);
-    doc.line(14, y, w - 14, y);
-    y += 8;
-
-    const totals = [
-      ['Subtotal', `₹${order.subtotal}`],
-      ['Delivery', order.delivery === 0 ? 'FREE' : `₹${order.delivery}`],
-      ['GST', `₹${order.tax}`],
-    ];
-    doc.setFontSize(10);
-    totals.forEach(([label, value]) => {
-      doc.setTextColor(120, 120, 120);
-      doc.text(label, 14, y);
-      doc.setTextColor(50, 50, 50);
-      doc.text(value, w - 16, y, { align: 'right' });
-      y += 7;
-    });
-
-    y += 2;
-    doc.line(14, y, w - 14, y);
-    y += 8;
-    doc.setFontSize(14);
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(255, 107, 53);
-    doc.text('Total Paid', 14, y);
-    doc.text(`₹${order.total}`, w - 16, y, { align: 'right' });
-
-    y += 16;
-    doc.setFontSize(9);
-    doc.setTextColor(160, 160, 160);
-    doc.setFont('helvetica', 'normal');
-    doc.text('Thank you for ordering with RailBite!', w / 2, y, { align: 'center' });
-
-    doc.save(`RailBite_Invoice_${order.orderId}.pdf`);
+    toast.success("Downloading Invoice PDF...");
+    try {
+      generateInvoicePDF(order);
+    } catch (e) {
+      toast.error("Failed to generate PDF");
+      console.error(e);
+    }
   };
 
   if (!order) return null;
@@ -219,9 +186,18 @@ const OrderConfirmation = () => {
           <h2 className="font-bold text-lg">Delivery Details</h2>
         </div>
         <div className="space-y-2 text-sm">
-          <div className="flex justify-between"><span className="text-muted-foreground">Passenger</span><span>{order.passenger.name}</span></div>
-          <div className="flex justify-between"><span className="text-muted-foreground">Phone</span><span>{order.passenger.phone}</span></div>
-          <div className="flex justify-between"><span className="text-muted-foreground">Coach / Seat</span><span>{order.passenger.coach} / {order.passenger.seat}</span></div>
+          {order.isGroupOrder ? (
+            <div className="p-3 bg-purple-50 text-purple-800 rounded-lg">
+              <span className="font-semibold block mb-1">Group Order ({order.passengerCount} Passengers)</span>
+              Details are attached to your PNR. Please remain at your respective seats.
+            </div>
+          ) : (
+            <>
+              <div className="flex justify-between"><span className="text-muted-foreground">Passenger</span><span>{order.passenger?.name || 'Guest'}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Phone</span><span>{order.passenger?.phone || 'N/A'}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Coach / Seat</span><span>{order.passenger?.coach || 'N/A'} / {order.passenger?.seat || 'N/A'}</span></div>
+            </>
+          )}
         </div>
       </motion.div>
 
@@ -234,6 +210,33 @@ const OrderConfirmation = () => {
         <Clock className="h-3.5 w-3.5" />
         <span>Placed at {order.placedAt}</span>
       </motion.div>
+
+      <div className="flex gap-3 mb-4">
+        <button
+          onClick={sendSMSConfirmation}
+          disabled={smsSent}
+          className={`flex-1 py-3 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2 ${
+            smsSent 
+              ? 'bg-green-100 text-green-700 border border-green-200' 
+              : 'border border-blue-500 text-blue-600 hover:bg-blue-50'
+          }`}
+        >
+          <MessageSquare className="h-4 w-4" />
+          {smsSent ? 'SMS Sent' : 'Send SMS'}
+        </button>
+        <button
+          onClick={sendEmailConfirmation}
+          disabled={emailSent}
+          className={`flex-1 py-3 rounded-lg font-semibold transition-colors flex items-center justify-center gap-2 ${
+            emailSent 
+              ? 'bg-green-100 text-green-700 border border-green-200' 
+              : 'border border-purple-500 text-purple-600 hover:bg-purple-50'
+          }`}
+        >
+          <Mail className="h-4 w-4" />
+          {emailSent ? 'Email Sent' : 'Send Email'}
+        </button>
+      </div>
 
       <div className="flex gap-3">
         <button

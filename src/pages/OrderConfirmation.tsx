@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Receipt, MapPin, Clock, ArrowRight, Download, MessageSquare, Mail } from 'lucide-react';
+import { CheckCircle2, Receipt, MapPin, Clock, ArrowRight, Download, MessageSquare, Mail, Navigation, AlertCircle, DollarSign } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { generateInvoicePDF } from '@/utils/generateInvoice';
 import { toast } from 'sonner';
@@ -238,19 +238,57 @@ const OrderConfirmation = () => {
         </button>
       </div>
 
-      <div className="flex gap-3">
-        <button
-          onClick={downloadInvoice}
-          className="flex-1 border border-primary text-primary py-3 rounded-lg font-semibold hover:bg-primary/10 transition-colors flex items-center justify-center gap-2"
-        >
-          <Download className="h-4 w-4" /> Download Invoice
-        </button>
-        <button
-          onClick={() => navigate('/track')}
-          className="flex-1 gradient-primary text-primary-foreground py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
-        >
-          Track Your Order <ArrowRight className="h-4 w-4" />
-        </button>
+      <div className="space-y-3">
+        {/* Primary Actions */}
+        <div className="flex gap-3">
+          <button
+            onClick={() => navigate('/track')}
+            className="flex-1 gradient-primary text-primary-foreground py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+          >
+            Track Your Order <ArrowRight className="h-4 w-4" />
+          </button>
+          <button
+            onClick={() => {
+              toast.success("Opening Live GPS Tracking...");
+              setTimeout(() => navigate("/live-tracking"), 1000);
+            }}
+            className="flex-1 bg-blue-500 text-white py-3 rounded-lg font-semibold hover:bg-blue-600 transition-colors flex items-center justify-center gap-2"
+          >
+            <Navigation className="h-4 w-4" /> Live GPS
+          </button>
+        </div>
+
+        {/* Secondary Actions */}
+        <div className="flex gap-3">
+          <button
+            onClick={downloadInvoice}
+            className="flex-1 border border-primary text-primary py-3 rounded-lg font-semibold hover:bg-primary/10 transition-colors flex items-center justify-center gap-2"
+          >
+            <Download className="h-4 w-4" /> Download Invoice
+          </button>
+        </div>
+
+        {/* Support Actions */}
+        <div className="flex gap-3 pt-3 border-t">
+          <button
+            onClick={() => {
+              toast.info("Opening Order Issues...");
+              setTimeout(() => navigate("/order-issues"), 1000);
+            }}
+            className="flex-1 bg-orange-500 text-white py-2 rounded-lg font-semibold hover:bg-orange-600 transition-colors flex items-center justify-center gap-2"
+          >
+            <AlertCircle className="h-4 w-4" /> Report Issues
+          </button>
+          <button
+            onClick={() => {
+              toast.info("Opening Refund System...");
+              setTimeout(() => navigate("/refunds"), 1000);
+            }}
+            className="flex-1 bg-green-500 text-white py-2 rounded-lg font-semibold hover:bg-green-600 transition-colors flex items-center justify-center gap-2"
+          >
+            <DollarSign className="h-4 w-4" /> Request Refund
+          </button>
+        </div>
       </div>
     </main>
   );

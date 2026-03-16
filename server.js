@@ -25,9 +25,18 @@ if (missingRequired.length > 0) {
 const missingOptional = optionalEnvVars.filter(v => !process.env[v]);
 if (missingOptional.length > 0) {
   console.warn(`⚠️  WARNING: Optional services not configured: ${missingOptional.join(', ')}`);
-  console.warn('  - SMS/OTP verification will be in mock mode');
-  console.warn('  - Email notifications will be in mock mode');
-  console.warn('  - PNR API will use fallback data\n');
+  
+  // Only warn about services that are actually missing
+  if (!process.env.TWILIO_ACCOUNT_SID || !process.env.TWILIO_AUTH_TOKEN) {
+    console.warn('  - SMS/OTP verification will be in mock mode');
+  }
+  if (!process.env.BREVO_API_KEY) {
+    console.warn('  - Email notifications will be in mock mode');
+  }
+  if (!process.env.RAPIDAPI_KEY) {
+    console.warn('  - PNR API will use fallback data');
+  }
+  console.warn('');
 }
 
 // ============================================
@@ -259,12 +268,24 @@ app.post('/api/send-otp', asyncHandler(async (req, res) => {
         return res.status(400).json({ error: "Phone number is required." });
     }
     
-    const formattedPhone = phone.replace(/^\+?91/, '').replace(/[^\d]/g, '');
-    if (formattedPhone.length !== 10) {
-        return res.status(400).json({ error: "Invalid phone number. Please provide a 10-digit number." });
+    // Clean phone number - remove all non-digits and check if it starts with +
+    let cleanedPhone = phone.replace(/[^\d]/g, '');
+    let fullPhoneNumber;
+    
+    if (phone.startsWith('+')) {
+        // Already has country code, just clean it
+        fullPhoneNumber = '+' + cleanedPhone;
+    } else if (cleanedPhone.length === 10) {
+        // Indian number without country code
+        fullPhoneNumber = '+91' + cleanedPhone;
+    } else if (cleanedPhone.length > 10) {
+        // Already includes country code
+        fullPhoneNumber = '+' + cleanedPhone;
+    } else {
+        return res.status(400).json({ error: "Invalid phone number. Please provide a valid 10-digit number." });
     }
     
-    const fullPhoneNumber = `+91${formattedPhone}`;
+    console.log(`📱 Processing OTP for: ${fullPhoneNumber}`);
 
     if (!twilioClient || !TWILIO_VERIFY_SERVICE_SID) {
         // Mock mode
@@ -295,12 +316,24 @@ app.post('/api/verify-otp', asyncHandler(async (req, res) => {
         return res.status(400).json({ error: "Phone and OTP are required." });
     }
 
-    const formattedPhone = phone.replace(/^\+?91/, '').replace(/[^\d]/g, '');
-    if (formattedPhone.length !== 10) {
+    // Clean phone number - remove all non-digits and check if it starts with +
+    let cleanedPhone = phone.replace(/[^\d]/g, '');
+    let fullPhoneNumber;
+    
+    if (phone.startsWith('+')) {
+        // Already has country code, just clean it
+        fullPhoneNumber = '+' + cleanedPhone;
+    } else if (cleanedPhone.length === 10) {
+        // Indian number without country code
+        fullPhoneNumber = '+91' + cleanedPhone;
+    } else if (cleanedPhone.length > 10) {
+        // Already includes country code
+        fullPhoneNumber = '+' + cleanedPhone;
+    } else {
         return res.status(400).json({ error: "Invalid phone number." });
     }
-
-    const fullPhoneNumber = `+91${formattedPhone}`;
+    
+    console.log(`📱 Verifying OTP for: ${fullPhoneNumber}`);
 
     // Verify OTP with Twilio (if configured)
     if (twilioClient && TWILIO_VERIFY_SERVICE_SID) {
@@ -316,7 +349,7 @@ app.post('/api/verify-otp', asyncHandler(async (req, res) => {
             // Twilio Verify errors can include helpful details (code, message, moreInfo)
             console.error("❌ Twilio Verify Error:", JSON.stringify(verifyErr, Object.getOwnPropertyNames(verifyErr), 2));
 
-            // Allow using the mock OTP in development when Twilio is misconfigured.
+            // Allow using mock OTP in development when Twilio is misconfigured.
             if (process.env.NODE_ENV === 'development' && otp === '000000') {
                 console.warn("⚠️ Falling back to mock OTP verification (development mode).");
             } else {
@@ -342,7 +375,7 @@ app.post('/api/verify-otp', asyncHandler(async (req, res) => {
         let { data: users, error: userSelectError } = await db
             .from('users')
             .select('*')
-            .eq('phone', formattedPhone)
+            .eq('phone', fullPhoneNumber)
             .limit(1);
 
         if (userSelectError && userSelectError.code !== 'PGRST116') {
@@ -350,15 +383,15 @@ app.post('/api/verify-otp', asyncHandler(async (req, res) => {
             console.error("❌ Database error (users select):", userSelectError);
             if (!globalThis.__RB_IN_MEMORY_USERS__) globalThis.__RB_IN_MEMORY_USERS__ = new Map();
             const mem = globalThis.__RB_IN_MEMORY_USERS__;
-            const existing = mem.get(formattedPhone);
+            const existing = mem.get(fullPhoneNumber);
             const fallbackUser = existing || {
-                id: `mem-${formattedPhone}`,
-                phone: formattedPhone,
+                id: `mem-${fullPhoneNumber}`,
+                phone: fullPhoneNumber,
                 name: name?.trim() || '',
                 created_at: new Date().toISOString()
             };
             if (name && name.trim()) fallbackUser.name = name.trim();
-            mem.set(formattedPhone, fallbackUser);
+            mem.set(fullPhoneNumber, fallbackUser);
             console.warn("⚠️ Using in-memory user fallback for OTP login.");
             return res.json({ success: true, message: "Logged in successfully (fallback).", user: fallbackUser });
         }
@@ -381,12 +414,12 @@ app.post('/api/verify-otp', asyncHandler(async (req, res) => {
                     if (!globalThis.__RB_IN_MEMORY_USERS__) globalThis.__RB_IN_MEMORY_USERS__ = new Map();
                     const mem = globalThis.__RB_IN_MEMORY_USERS__;
                     const fallbackUser = {
-                        id: user?.id || `mem-${formattedPhone}`,
-                        phone: formattedPhone,
+                        id: user?.id || `mem-${fullPhoneNumber}`,
+                        phone: fullPhoneNumber,
                         name: name.trim(),
                         created_at: user?.created_at || new Date().toISOString()
                     };
-                    mem.set(formattedPhone, fallbackUser);
+                    mem.set(fullPhoneNumber, fallbackUser);
                     console.warn("⚠️ Using in-memory user fallback after update error.");
                     return res.json({ success: true, message: "Logged in successfully (fallback).", user: fallbackUser });
                 } else if (updatedUsers && updatedUsers.length > 0) {
@@ -398,7 +431,7 @@ app.post('/api/verify-otp', asyncHandler(async (req, res) => {
             const { data: insertedUsers, error: insertError } = await db
                 .from('users')
                 .insert([{ 
-                    phone: formattedPhone, 
+                    phone: fullPhoneNumber, 
                     name: name?.trim() || '', 
                     created_at: new Date().toISOString()
                 }])
@@ -410,13 +443,13 @@ app.post('/api/verify-otp', asyncHandler(async (req, res) => {
                 if (!globalThis.__RB_IN_MEMORY_USERS__) globalThis.__RB_IN_MEMORY_USERS__ = new Map();
                 const mem = globalThis.__RB_IN_MEMORY_USERS__;
                 const fallbackUser = {
-                    id: `mem-${formattedPhone}`,
-                    phone: formattedPhone,
+                    id: `mem-${fullPhoneNumber}`,
+                    phone: fullPhoneNumber,
                     name: name?.trim() || '',
                     created_at: new Date().toISOString()
                 };
-                mem.set(formattedPhone, fallbackUser);
-                console.warn("⚠️ Using in-memory user fallback after insert error.");
+                mem.set(fullPhoneNumber, fallbackUser);
+                console.warn("⚠️ Using in-memory user fallback after creation error.");
                 return res.json({ success: true, message: "Logged in successfully (fallback).", user: fallbackUser });
             }
 

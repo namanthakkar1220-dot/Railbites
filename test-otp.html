@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>OTP Test</title>
+</head>
+<body>
+    <h2>Test OTP System</h2>
+    
+    <div>
+        <h3>Send OTP</h3>
+        <input type="text" id="phone" placeholder="Enter phone (10 digits)" value="9876543210">
+        <button onclick="sendOtp()">Send OTP</button>
+        <div id="sendResult"></div>
+    </div>
+    
+    <div>
+        <h3>Verify OTP</h3>
+        <input type="text" id="otp" placeholder="Enter OTP (use 000000 for mock)">
+        <button onclick="verifyOtp()">Verify OTP</button>
+        <div id="verifyResult"></div>
+    </div>
+
+    <script>
+        async function sendOtp() {
+            const phone = document.getElementById('phone').value;
+            const resultDiv = document.getElementById('sendResult');
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/send-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone })
+                });
+                
+                const data = await response.json();
+                resultDiv.innerHTML = `<strong>Response:</strong><br>${JSON.stringify(data, null, 2)}`;
+                
+                if (response.ok) {
+                    resultDiv.style.color = 'green';
+                } else {
+                    resultDiv.style.color = 'red';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<strong>Error:</strong> ${error.message}`;
+                resultDiv.style.color = 'red';
+            }
+        }
+        
+        async function verifyOtp() {
+            const phone = document.getElementById('phone').value;
+            const otp = document.getElementById('otp').value;
+            const resultDiv = document.getElementById('verifyResult');
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/verify-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone, otp, name: 'Test User' })
+                });
+                
+                const data = await response.json();
+                resultDiv.innerHTML = `<strong>Response:</strong><br>${JSON.stringify(data, null, 2)}`;
+                
+                if (response.ok) {
+                    resultDiv.style.color = 'green';
+                } else {
+                    resultDiv.style.color = 'red';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<strong>Error:</strong> ${error.message}`;
+                resultDiv.style.color = 'red';
+            }
+        }
+    </script>
+</body>
+</html>

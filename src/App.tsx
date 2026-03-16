@@ -28,6 +28,10 @@ import Dashboard from "./pages/Dashboard";
 import GroupOrder from "./pages/GroupOrder";
 import VendorDashboard from "./pages/VendorDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
+import OrderIssues from "./pages/OrderIssues";
+import RefundSystem from "./pages/RefundSystem";
+import LiveTracking from "./pages/LiveTracking";
+import NotificationService from "./pages/NotificationService";
 
 const queryClient = new QueryClient();
 
@@ -38,7 +42,7 @@ function App() {
   useEffect(() => {
     // Theme has been locked to light mode
     document.documentElement.classList.remove('dark');
-  }, []);
+  }, [user]);
 
   return (
     <ErrorBoundary>
@@ -77,9 +81,13 @@ function App() {
                 <Route path="/group-order" element={<GroupOrder />} />
                 <Route path="/order-confirmation" element={<OrderConfirmation />} />
                 <Route path="/track" element={<OrderTracking />} />
+                <Route path="/live-tracking" element={<LiveTracking />} />
+                <Route path="/notifications" element={<NotificationService />} />
                 <Route path="/vendor" element={<VendorDashboard />} />
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/profile" element={<Profile />} />
+                <Route path="/order-issues" element={<OrderIssues />} />
+                <Route path="/refunds" element={<RefundSystem />} />
                 <Route path="*" element={<NotFound />} />
             
       

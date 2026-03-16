@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Utensils, Zap } from 'lucide-react';
 
-const INTRO_DURATION_MS = 4500;
+const INTRO_DURATION_MS = 6000;
 
 const TypingText = ({ text, delay = 0, className = "" }: { text: string; delay?: number; className?: string }) => {
   const letters = text.split('');
@@ -11,14 +11,19 @@ const TypingText = ({ text, delay = 0, className = "" }: { text: string; delay?:
       {letters.map((letter, idx) => (
         <motion.span
           key={idx}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, scale: 0.8, rotateY: 90 }}
+          animate={{ opacity: 1, scale: 1, rotateY: 0 }}
           transition={{
-            duration: 0.05,
-            delay: delay + idx * 0.04,
+            duration: 0.6,
+            delay: delay + idx * 0.1,
             ease: 'easeOut',
+            type: 'spring',
           }}
           className="inline-block"
+          style={{
+            transformOrigin: '50% 50%',
+            perspective: '1000px'
+          }}
         >
           {letter === ' ' ? '\u00A0' : letter}
         </motion.span>
@@ -108,7 +113,7 @@ export default function IntroSplash() {
           <div className="mb-6">
             <TypingText
               text="RAILBITES"
-              delay={0.5}
+              delay={0.8}
               className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tighter text-white"
             />
             <div className="h-2 my-3 bg-gradient-to-r from-slate-400 via-slate-300 to-slate-400 rounded-full mx-auto w-32" />
@@ -118,7 +123,7 @@ export default function IntroSplash() {
           <motion.div className="mb-8">
             <TypingText
               text="Food Delivered. Quality Guaranteed."
-              delay={1.8}
+              delay={2.2}
               className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-200 whitespace-nowrap"
             />
           </motion.div>
@@ -138,23 +143,32 @@ export default function IntroSplash() {
             className="flex justify-center gap-2"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 3.2, duration: 0.4 }}
+            transition={{ delay: 3.8, duration: 0.4 }}
           >
             {[0, 1, 2].map((i) => (
               <motion.span
                 key={i}
                 className="w-3 h-3 rounded-full bg-gradient-to-r from-slate-400 to-slate-300"
-                animate={{ scale: [1, 1.2, 1], opacity: [0.5, 1, 0.5] }}
-                transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.15 }}
+                animate={{ 
+                  scale: [1, 1.3, 1], 
+                  opacity: [0.5, 1, 0.5],
+                  y: [0, -5, 0]
+                }}
+                transition={{ 
+                  duration: 1.2, 
+                  repeat: Infinity, 
+                  delay: i * 0.2,
+                  ease: 'easeInOut'
+                }}
               />
             ))}
           </motion.div>
 
-          {/* "Loading..." text with glitch effect */}
+          {/* "Loading..." text with smooth fade-in */}
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 3.4, duration: 0.3 }}
+            transition={{ delay: 4.2, duration: 0.3 }}
             className="text-slate-300/70 text-sm mt-6 font-medium"
           >
             Preparing your experience...

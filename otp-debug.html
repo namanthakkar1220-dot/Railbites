@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>OTP Debug Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin-top: 20px; padding: 10px; border-radius: 4px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .debug { background: #f8f9fa; border: 1px solid #dee2e6; padding: 10px; margin-top: 10px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <h1>OTP Debug Test</h1>
+    <p>This page helps debug OTP issues step by step.</p>
+    
+    <div class="form-group">
+        <label>Phone Number:</label>
+        <input type="tel" id="phone" placeholder="9876543210" maxlength="10">
+    </div>
+    
+    <div class="form-group">
+        <label>Name:</label>
+        <input type="text" id="name" placeholder="Test User">
+    </div>
+    
+    <div class="form-group">
+        <label>OTP:</label>
+        <input type="text" id="otp" placeholder="000000" maxlength="6">
+    </div>
+    
+    <button onclick="testSendOtp()">Send OTP</button>
+    <button onclick="testVerifyOtp()">Verify OTP</button>
+    
+    <div id="result" class="result" style="display: none;"></div>
+    <div id="debug" class="debug" style="display: none;"></div>
+    
+    <script>
+        async function testSendOtp() {
+            const phone = document.getElementById('phone').value;
+            const name = document.getElementById('name').value;
+            
+            if (!phone || phone.length !== 10) {
+                showResult('Please enter a valid 10-digit phone number', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/send-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone, name })
+                });
+                
+                const data = await response.json();
+                showDebug('Send OTP Response:', JSON.stringify(data, null, 2));
+                
+                if (data.success) {
+                    showResult(`OTP sent successfully! Phone: +91 ${phone}`, 'success');
+                } else {
+                    showResult(`Failed to send OTP: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                showDebug('Send OTP Error:', error);
+                showResult('Network error: ' + error.message, 'error');
+            }
+        }
+        
+        async function testVerifyOtp() {
+            const phone = document.getElementById('phone').value;
+            const otp = document.getElementById('otp').value;
+            const name = document.getElementById('name').value;
+            
+            if (!phone || !otp || otp.length !== 6) {
+                showResult('Please enter phone and valid 6-digit OTP', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/verify-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone, otp, name })
+                });
+                
+                const data = await response.json();
+                showDebug('Verify OTP Response:', JSON.stringify(data, null, 2));
+                
+                if (response.ok && data.success) {
+                    showResult(`OTP verified successfully! User: ${data.user?.name || 'Unknown'}`, 'success');
+                } else {
+                    showResult(`OTP verification failed: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                showDebug('Verify OTP Error:', error);
+                showResult('Network error: ' + error.message, 'error');
+            }
+        }
+        
+        function showResult(message, type) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.textContent = message;
+            resultDiv.className = `result ${type}`;
+            resultDiv.style.display = 'block';
+        }
+        
+        function showDebug(message, data) {
+            const debugDiv = document.getElementById('debug');
+            debugDiv.innerHTML = `<strong>${message}</strong><br><pre>${data}</pre>`;
+            debugDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

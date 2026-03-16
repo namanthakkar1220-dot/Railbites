@@ -68,7 +68,12 @@ const Restaurants = () => {
   const fetchRestaurants = async () => {
     setLoading(true);
     try {
-      // Try Supabase first
+      // Always use mock data for now - Supabase restaurants table not set up
+      console.log('Using mock restaurant data');
+      setRestaurants(mockRestaurants);
+      
+      // Optional: Try Supabase if you want to set it up later
+      /*
       let query = supabase.from('restaurants').select('*');
       if (stationCode) {
         query = query.eq('delivery_station', stationCode);
@@ -92,8 +97,10 @@ const Restaurants = () => {
         // Fallback to mock data
         setRestaurants(mockRestaurants);
       }
+      */
+      
     } catch (err) {
-      console.warn('Failed to fetch restaurants, using mock data:', err);
+      console.warn('Using mock restaurant data:', err);
       setRestaurants(mockRestaurants);
     } finally {
       setLoading(false);

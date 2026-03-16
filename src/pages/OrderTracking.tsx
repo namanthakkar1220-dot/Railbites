@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Clock, ChefHat, Truck, MapPin, Receipt, User, Train, AlertTriangle, Store, Download, Compass } from 'lucide-react';
+import { CheckCircle2, Clock, ChefHat, Truck, MapPin, Receipt, User, Train, AlertTriangle, Store, Download, Compass, Navigation, MessageSquare, DollarSign, AlertCircle, ArrowLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 export interface PnrDetails {
   pnr: string;
@@ -257,6 +257,16 @@ const OrderTracking = () => {
 
   return (
     <main className="container mx-auto px-4 py-8">
+      <div className="flex items-center gap-4 mb-6">
+        <button
+          onClick={() => navigate('/dashboard')}
+          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Dashboard
+        </button>
+      </div>
+      
       <h1 className="text-3xl font-bold mb-2">Track Your Order</h1>
       <p className="text-muted-foreground mb-6">
         {order ? `PNR #${order.pnr_number}` : 'Loading...'}
@@ -352,48 +362,90 @@ const OrderTracking = () => {
               </>
             )}
             
-            {/* Download and Track Action Buttons */}
-            <div className="pt-4 mt-2 border-t flex flex-col sm:flex-row gap-3">
-              <button 
-                onClick={() => {
-                  let activeOrder = order;
-                  if (!activeOrder) {
-                    const stored = sessionStorage.getItem('lastOrder');
-                    if (stored) activeOrder = JSON.parse(stored);
-                  }
-                  
-                  if (!activeOrder) {
-                    toast.error("Order details still loading. Please wait a moment.");
-                    return;
-                  }
-                  toast.success("Downloading Invoice PDF...");
-                  try {
-                    generateInvoicePDF(activeOrder);
-                  } catch (e) {
-                    toast.error("Failed to generate PDF");
-                    console.error(e);
-                  }
-                }}
-                className="flex flex-1 items-center justify-center gap-2 px-4 py-2 border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-                title="Download your order receipt"
-              >
-                <Download className="h-4 w-4" /> Download Invoice
-              </button>
-              
-              <button 
-                onClick={() => {
-                  if (pnr) {
-                    navigate(`/route?train=${pnr.trainNumber}`);
-                  } else {
-                    toast.info("Navigating to live tracker...");
-                    setTimeout(() => navigate("/dashboard"), 1000);
-                  }
-                }}
-                className="flex flex-1 items-center justify-center gap-2 px-4 py-2 bg-primary/10 text-primary rounded-lg text-sm font-medium hover:bg-primary/20 transition-colors"
-                title="See live train timetable"
-              >
-                <Compass className="h-4 w-4" /> Track Live Train
-              </button>
+            {/* Action Buttons */}
+            <div className="pt-4 mt-2 border-t space-y-3">
+              {/* Primary Actions */}
+              <div className="flex flex-col sm:flex-row gap-3">
+                <button 
+                  onClick={() => {
+                    if (pnr) {
+                      navigate(`/route?train=${pnr.trainNumber}`);
+                    } else {
+                      toast.info("Navigating to live tracker...");
+                      setTimeout(() => navigate("/dashboard"), 1000);
+                    }
+                  }}
+                  className="flex flex-1 items-center justify-center gap-2 px-4 py-2 bg-primary/10 text-primary rounded-lg text-sm font-medium hover:bg-primary/20 transition-colors"
+                  title="See live train timetable"
+                >
+                  <Compass className="h-4 w-4" /> Track Live Train
+                </button>
+                
+                <button 
+                  onClick={() => {
+                    toast.success("Opening Live GPS Tracking...");
+                    setTimeout(() => navigate("/live-tracking"), 1000);
+                  }}
+                  className="flex flex-1 items-center justify-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg text-sm font-medium hover:bg-blue-600 transition-colors"
+                  title="Track delivery partner in real-time"
+                >
+                  <Navigation className="h-4 w-4" /> Live GPS Tracking
+                </button>
+              </div>
+
+              {/* Secondary Actions */}
+              <div className="flex flex-col sm:flex-row gap-3">
+                <button 
+                  onClick={() => {
+                    let activeOrder = order;
+                    if (!activeOrder) {
+                      const stored = sessionStorage.getItem('lastOrder');
+                      if (stored) activeOrder = JSON.parse(stored);
+                    }
+                    
+                    if (!activeOrder) {
+                      toast.error("Order details still loading. Please wait a moment.");
+                      return;
+                    }
+                    toast.success("Downloading Invoice PDF...");
+                    try {
+                      generateInvoicePDF(activeOrder);
+                    } catch (e) {
+                      toast.error("Failed to generate PDF");
+                      console.error(e);
+                    }
+                  }}
+                  className="flex flex-1 items-center justify-center gap-2 px-4 py-2 border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+                  title="Download your order receipt"
+                >
+                  <Download className="h-4 w-4" /> Download Invoice
+                </button>
+              </div>
+
+              {/* Support Actions */}
+              <div className="flex flex-col sm:flex-row gap-3 pt-3 border-t">
+                <button 
+                  onClick={() => {
+                    toast.info("Opening Order Issues...");
+                    setTimeout(() => navigate("/order-issues"), 1000);
+                  }}
+                  className="flex flex-1 items-center justify-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg text-sm font-medium hover:bg-orange-600 transition-colors"
+                  title="Report order issues"
+                >
+                  <AlertCircle className="h-4 w-4" /> Report Issues
+                </button>
+                
+                <button 
+                  onClick={() => {
+                    toast.info("Opening Refund System...");
+                    setTimeout(() => navigate("/refunds"), 1000);
+                  }}
+                  className="flex flex-1 items-center justify-center gap-2 px-4 py-2 bg-green-500 text-white rounded-lg text-sm font-medium hover:bg-green-600 transition-colors"
+                  title="Request refund"
+                >
+                  <DollarSign className="h-4 w-4" /> Request Refund
+                </button>
+              </div>
             </div>
           </div>
         </motion.div>

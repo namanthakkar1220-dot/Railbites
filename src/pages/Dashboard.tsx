@@ -1,6 +1,6 @@
 import { getPNRStatus } from "../api/pnrApi";
 import { useNavigate } from 'react-router-dom';
-import { Search, MapPin, Clock, Star, ArrowRight, Percent, Train, AlertCircle, User, Calendar, ChevronRight } from 'lucide-react';
+import { Search, MapPin, Clock, Star, ArrowRight, Percent, Train, AlertCircle, User, Calendar, ChevronRight, Navigation, AlertTriangle, DollarSign, Bell } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { restaurants, offers } from '@/data/mockData';
 import heroImage from '@/assets/hero-train-food.jpg';
@@ -8,6 +8,7 @@ import { supabase } from "../supabaseClient";
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { toast } from "sonner";
 
 const Dashboard = () => {
   const [pnr, setPnr] = useState('');
@@ -219,6 +220,63 @@ const Dashboard = () => {
 )}
           </motion.div>
         </div>
+      </section>
+
+      {/* Quick Actions Section */}
+      <section className="container mx-auto px-4 py-8">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+        >
+          <h2 className="text-2xl font-bold mb-6">Quick Actions</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <Button
+              onClick={() => navigate('/track')}
+              className="h-20 flex-col gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200"
+              variant="outline"
+            >
+              <Navigation className="h-6 w-6" />
+              <span className="text-sm font-medium">Track Order</span>
+            </Button>
+            
+            <Button
+              onClick={() => {
+                toast.success("Opening Live GPS Tracking...");
+                setTimeout(() => navigate("/live-tracking"), 1000);
+              }}
+              className="h-20 flex-col gap-2 bg-green-50 hover:bg-green-100 text-green-700 border-green-200"
+              variant="outline"
+            >
+              <MapPin className="h-6 w-6" />
+              <span className="text-sm font-medium">Live GPS</span>
+            </Button>
+            
+            <Button
+              onClick={() => {
+                toast.info("Opening Order Issues...");
+                setTimeout(() => navigate("/order-issues"), 1000);
+              }}
+              className="h-20 flex-col gap-2 bg-orange-50 hover:bg-orange-100 text-orange-700 border-orange-200"
+              variant="outline"
+            >
+              <AlertTriangle className="h-6 w-6" />
+              <span className="text-sm font-medium">Report Issue</span>
+            </Button>
+            
+            <Button
+              onClick={() => {
+                toast.info("Opening Refund System...");
+                setTimeout(() => navigate("/refunds"), 1000);
+              }}
+              className="h-20 flex-col gap-2 bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200"
+              variant="outline"
+            >
+              <DollarSign className="h-6 w-6" />
+              <span className="text-sm font-medium">Request Refund</span>
+            </Button>
+          </div>
+        </motion.div>
       </section>
 
       {/* PNR Result Details Section */}

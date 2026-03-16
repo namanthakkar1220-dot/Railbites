@@ -19,37 +19,41 @@ const Login = ({ onClose, onLogin }: LoginModalProps) => {
   const navigate = useNavigate();
  
   const handleSendOtp = async () => {
-    if (!name.trim()) {
-      toast.error("Please enter your full name");
+    if (!name || !phone) {
+      toast.error('Please fill in all fields');
       return;
     }
-    if (!phone || phone.length !== 10) {
-      toast.error("Please enter a valid 10-digit mobile number");
+
+    if (phone.length !== 10) {
+      toast.error('Please enter a valid 10-digit mobile number');
       return;
     }
-    
+
     setProcessing(true);
-    
     try {
-      const res = await fetch('http://localhost:5000/api/send-otp', {
+      // Send raw phone number (with +91 prefix already added by server)
+      const response = await fetch('http://localhost:5000/api/send-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({ 
+          phone: phone, // Send raw 10-digit number, server will add +91
+          name 
+        }),
       });
-      const data = await res.json();
+
+      const data = await response.json();
       
-      setProcessing(false);
-      
-      if (!res.ok) {
-        toast.error(data.error || "Failed to send OTP.");
-      } else {
+      if (data.success) {
+        toast.success(`OTP sent to +91 ${phone}`);
         setOtpSent(true);
-        toast.success("OTP sent to mobile");
+      } else {
+        toast.error(data.error || 'Failed to send OTP');
       }
-    } catch (error) {
+    } catch (err: any) {
+      console.error('OTP send error:', err);
+      toast.error('Failed to send OTP. Please try again.');
+    } finally {
       setProcessing(false);
-      console.error(error);
-      toast.error("Error communicating with server.");
     }
   };
 
@@ -60,6 +64,7 @@ const Login = ({ onClose, onLogin }: LoginModalProps) => {
     }
 
     setProcessing(true);
+    console.log('🔍 Verifying OTP for:', phone, 'with code:', otp);
 
     try {
       const res = await fetch('http://localhost:5000/api/verify-otp', {
@@ -69,6 +74,7 @@ const Login = ({ onClose, onLogin }: LoginModalProps) => {
       });
       const data = await res.json();
       
+      console.log('✅ Verify Response:', data);
       setProcessing(false);
 
       if (!res.ok) {
@@ -79,7 +85,7 @@ const Login = ({ onClose, onLogin }: LoginModalProps) => {
         localStorage.setItem("railbites_user", JSON.stringify(data.user));
         window.dispatchEvent(new Event("auth-change"));
         
-        toast.success(`Welcome, ${data.user.name || 'User'}!`);
+        toast.success(`Welcome, ${data.user.name || 'User'}! 🎉`);
         
         if (onLogin) onLogin();
         if (onClose) onClose();
@@ -87,8 +93,8 @@ const Login = ({ onClose, onLogin }: LoginModalProps) => {
       }
     } catch (error) {
       setProcessing(false);
-      console.error(error);
-      toast.error("Error communicating with server.");
+      console.error('❌ Verify Error:', error);
+      toast.error("Error communicating with server. Make sure backend is running on port 5000.");
     }
   };
 
@@ -146,7 +152,12 @@ const Login = ({ onClose, onLogin }: LoginModalProps) => {
 
           {otpSent && (
             <div className="space-y-4">
-              <p className="text-sm text-muted-foreground text-center bg-muted/50 py-2 rounded-lg">OTP sent securely to <span className="font-bold text-foreground">+91 {phone}</span></p>
+              <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                <p className="text-sm text-green-800 text-center">
+                  <strong>📱 OTP sent to +91 {phone}</strong><br/>
+                  <span className="text-xs">Please check your SMS messages for the 6-digit code</span>
+                </p>
+              </div>
               <div>
                 <label className="text-sm text-foreground font-medium mb-2 block text-center">Enter 6-digit OTP</label>
                 <input

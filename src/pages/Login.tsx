@@ -20,7 +20,7 @@ const Login = ({ onClose, onLogin }: LoginModalProps) => {
  
   const handleSendOtp = async () => {
     if (!name || !phone) {
-      toast.error('Please fill in all fields');
+      toast.error('Please fill in all required fields');
       return;
     }
 
@@ -31,26 +31,45 @@ const Login = ({ onClose, onLogin }: LoginModalProps) => {
 
     setProcessing(true);
     try {
-      // Send raw phone number (with +91 prefix already added by server)
+      console.log('📱 Sending OTP to:', phone, 'for user:', name);
+      
       const response = await fetch('http://localhost:5000/api/send-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
-          phone: phone, // Send raw 10-digit number, server will add +91
-          name 
+          phone: phone,
+          name
         }),
       });
 
+      console.log('📡 Send OTP Response status:', response.status);
       const data = await response.json();
+      console.log('📡 Send OTP Response data:', data);
       
       if (data.success) {
-        toast.success(`OTP sent to +91 ${phone}`);
+        // Show the actual OTP in development mode
+        if (data.otp && process.env.NODE_ENV === 'development') {
+          const deliveryText = data.deliveryMethod === 'email' ? 'email' : 'mobile';
+          toast.success(`OTP sent to your ${deliveryText}. Your OTP is: ${data.otp}`, {
+            duration: 10000,
+            action: {
+              label: 'Copy OTP',
+              onClick: () => {
+                navigator.clipboard.writeText(data.otp);
+                toast.success('OTP copied to clipboard!');
+              }
+            }
+          });
+        } else {
+          const deliveryText = data.deliveryMethod === 'email' ? 'email' : 'mobile';
+          toast.success(`OTP sent to your ${deliveryText}`);
+        }
         setOtpSent(true);
       } else {
         toast.error(data.error || 'Failed to send OTP');
       }
     } catch (err: any) {
-      console.error('OTP send error:', err);
+      console.error('❌ OTP send error:', err);
       toast.error('Failed to send OTP. Please try again.');
     } finally {
       setProcessing(false);
@@ -63,8 +82,11 @@ const Login = ({ onClose, onLogin }: LoginModalProps) => {
       return;
     }
 
+    // For testing in development, allow common test OTPs
+    const isTestOtp = process.env.NODE_ENV === 'development' && (otp === '000000');
+    
     setProcessing(true);
-    console.log('🔍 Verifying OTP for:', phone, 'with code:', otp);
+    console.log('🔍 Verifying OTP for:', phone, 'with code:', otp, 'isTest:', isTestOtp);
 
     try {
       const res = await fetch('http://localhost:5000/api/verify-otp', {
@@ -72,15 +94,13 @@ const Login = ({ onClose, onLogin }: LoginModalProps) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone, otp, name }),
       });
-      const data = await res.json();
       
+      console.log('📡 Response status:', res.status);
+      const data = await res.json();
       console.log('✅ Verify Response:', data);
       setProcessing(false);
 
-      if (!res.ok) {
-        const msg = data.error || "Invalid OTP";
-        toast.error(data.details ? `${msg}: ${data.details}` : msg);
-      } else {
+      if (res.ok && data.success) {
         // Log user in natively
         localStorage.setItem("railbites_user", JSON.stringify(data.user));
         window.dispatchEvent(new Event("auth-change"));
@@ -90,6 +110,17 @@ const Login = ({ onClose, onLogin }: LoginModalProps) => {
         if (onLogin) onLogin();
         if (onClose) onClose();
         navigate("/");
+      } else {
+        // Handle error cases with better messages
+        let errorMsg = data.error || "Invalid OTP";
+        
+        // Provide helpful hints for common issues
+        if (data.error?.includes("Invalid OTP") && !isTestOtp) {
+          errorMsg += ". For testing, try OTP: 000000";
+        }
+        
+        console.error('❌ OTP Error:', errorMsg, 'Details:', data.details);
+        toast.error(data.details ? `${errorMsg}: ${data.details}` : errorMsg);
       }
     } catch (error) {
       setProcessing(false);
@@ -145,7 +176,7 @@ const Login = ({ onClose, onLogin }: LoginModalProps) => {
                 </div>
               </div>
               <button disabled={processing} onClick={handleSendOtp} className="w-full mt-2 gradient-primary text-primary-foreground py-3 rounded-lg font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-70">
-                {processing ? 'Sending...' : 'Continue to SMS OTP'} <ArrowRight className="h-4 w-4" />
+                {processing ? 'Sending...' : 'Continue to OTP'} <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           )}
@@ -174,6 +205,15 @@ const Login = ({ onClose, onLogin }: LoginModalProps) => {
               <button onClick={() => setOtpSent(false)} className="w-full text-sm text-muted-foreground hover:text-primary transition-colors py-2 font-medium">
                 Change phone number
               </button>
+              {/* Test OTP for development */}
+              {process.env.NODE_ENV === 'development' && (
+                <button 
+                  onClick={() => setOtp('000000')} 
+                  className="w-full text-xs text-muted-foreground hover:text-primary transition-colors py-1 font-medium"
+                >
+                  Test with OTP: 000000
+                </button>
+              )}
             </div>
           )}
 

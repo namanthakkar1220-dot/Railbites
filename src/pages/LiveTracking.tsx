@@ -44,7 +44,7 @@ const LiveTracking = () => {
   });
   const [showSettings, setShowSettings] = useState(false);
 
-  // Simulate real-time tracking data
+  // Mock location data (as it was working earlier)
   useEffect(() => {
     const mockDeliveryPartner: DeliveryPartner = {
       id: 'DP001',

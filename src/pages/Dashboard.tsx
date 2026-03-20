@@ -242,14 +242,14 @@ const Dashboard = () => {
             
             <Button
               onClick={() => {
-                toast.success("Opening Live GPS Tracking...");
-                setTimeout(() => navigate("/live-tracking"), 1000);
+                toast.success("Opening Live GPS Tracking with Real Map...");
+                setTimeout(() => navigate("/live-order-tracking"), 1000);
               }}
               className="h-20 flex-col gap-2 bg-green-50 hover:bg-green-100 text-green-700 border-green-200"
               variant="outline"
             >
-              <MapPin className="h-6 w-6" />
-              <span className="text-sm font-medium">Live GPS</span>
+              <Navigation className="h-6 w-6" />
+              <span className="text-sm font-medium">Live GPS Map</span>
             </Button>
             
             <Button

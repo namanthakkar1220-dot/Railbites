@@ -263,7 +263,7 @@ app.get('/api/ping', (req, res) => {
 app.post('/api/send-otp', asyncHandler(async (req, res) => {
     console.log("🔐 OTP Request:", req.body.phone);
     
-    const { phone } = req.body;
+    const { phone, name, email } = req.body;
     if (!phone) {
         return res.status(400).json({ error: "Phone number is required." });
     }
@@ -287,26 +287,140 @@ app.post('/api/send-otp', asyncHandler(async (req, res) => {
     
     console.log(`📱 Processing OTP for: ${fullPhoneNumber}`);
 
-    if (!twilioClient || !TWILIO_VERIFY_SERVICE_SID) {
-        // Mock mode
-        console.log(`📱 MOCK OTP sent to ${fullPhoneNumber}`);
-        return res.json({ success: true, message: "OTP sent successfully (mock mode).", phone: fullPhoneNumber });
+    // Generate a 6-digit OTP
+    const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
+    
+    // Store OTP in memory for verification (in production, use Redis or database)
+    if (!globalThis.__RB_OTP_STORE__) globalThis.__RB_OTP_STORE__ = new Map();
+    globalThis.__RB_OTP_STORE__.set(fullPhoneNumber, {
+        otp: generatedOtp,
+        timestamp: Date.now(),
+        name: name || 'User'
+    });
+    
+    console.log(`� Generated OTP for ${fullPhoneNumber}: ${generatedOtp}`);
+
+    // Try SMS first, fallback to email, then mock
+    let otpSent = false;
+    let deliveryMethod = 'mock';
+
+    // Try Twilio SMS
+    if (twilioClient && TWILIO_VERIFY_SERVICE_SID) {
+        try {
+            console.log(`🔍 Attempting Twilio SMS to: ${fullPhoneNumber}`);
+            console.log(`🔍 Using Service SID: ${TWILIO_VERIFY_SERVICE_SID}`);
+            console.log(`🔍 From Number: ${TWILIO_FROM_NUMBER}`);
+            
+            const verification = await twilioClient.verify.v2.services(TWILIO_VERIFY_SERVICE_SID)
+                .verifications
+                .create({ to: fullPhoneNumber, channel: 'sms' });
+            
+            console.log(`✅ Twilio SMS Success - Status: ${verification.status}`);
+            console.log(`✅ Verification SID: ${verification.sid}`);
+            otpSent = true;
+            deliveryMethod = 'sms';
+        } catch (twilioErr) {
+            console.error("❌ Twilio SMS Error Details:");
+            console.error("   - Error Code:", twilioErr.code);
+            console.error("   - Error Message:", twilioErr.message);
+            console.error("   - Error Status:", twilioErr.status);
+            console.error("   - Full Error:", JSON.stringify(twilioErr, null, 2));
+        }
+    } else {
+        console.log("⚠️ Twilio not configured:");
+        console.log("   - twilioClient exists:", !!twilioClient);
+        console.log("   - TWILIO_VERIFY_SERVICE_SID:", TWILIO_VERIFY_SERVICE_SID ? "Set" : "Not set");
     }
 
-    try {
-        const verification = await twilioClient.verify.v2.services(TWILIO_VERIFY_SERVICE_SID)
-            .verifications
-            .create({ to: fullPhoneNumber, channel: 'sms' });
-        
-        console.log(`✓ OTP sent - Status: ${verification.status}`);
-        return res.json({ success: true, message: "OTP sent successfully." });
-    } catch (twilioErr) {
-        console.error("❌ Twilio Error:", twilioErr.message);
-        res.status(500).json({ 
-            error: "Failed to send OTP",
-            details: process.env.NODE_ENV === 'development' ? twilioErr.message : undefined
-        });
+    // If SMS failed, try email (if email provided)
+    if (!otpSent && email && BREVO_API_KEY && BREVO_SENDER_EMAIL) {
+        try {
+            // Send email with OTP using Brevo API
+            const SibApiV3Sdk = require('sib-api-v3-sdk');
+            const defaultClient = SibApiV3Sdk.ApiClient.instance;
+            defaultClient.authentications['api-key'] = BREVO_API_KEY;
+
+            const apiInstance = new SibApiV3Sdk.TransactionalEmailsApi();
+            const sendSmtpEmail = new SibApiV3Sdk.SendSmtpEmail();
+
+            sendSmtpEmail.sender = { 
+                email: BREVO_SENDER_EMAIL, 
+                name: BREVO_SENDER_NAME 
+            };
+            sendSmtpEmail.to = [{ email: email, name: name || 'User' }];
+            sendSmtpEmail.subject = 'RailBites OTP Verification';
+            sendSmtpEmail.htmlContent = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="utf-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    <title>RailBites OTP Verification</title>
+                </head>
+                <body style="margin: 0; padding: 0; background-color: #f8f9fa; font-family: Arial, sans-serif;">
+                    <div style="max-width: 600px; margin: 0 auto; background-color: #f8f9fa; padding: 20px;">
+                        <div style="background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                            <!-- Logo/Header -->
+                            <div style="text-align: center; margin-bottom: 30px;">
+                                <div style="background: linear-gradient(135deg, #ff6b35, #ff8c42); color: white; padding: 15px; border-radius: 8px; display: inline-block;">
+                                    <h1 style="margin: 0; font-size: 24px; font-weight: bold;">🚂 RailBites</h1>
+                                </div>
+                            </div>
+                            
+                            <h2 style="color: #ff6b35; text-align: center; margin-bottom: 20px; font-size: 20px;">OTP Verification</h2>
+                            
+                            <p style="font-size: 16px; color: #333; margin: 20px 0;">Hello ${name || 'User'},</p>
+                            
+                            <p style="font-size: 16px; color: #333; margin: 20px 0;">Your OTP for RailBites login is:</p>
+                            
+                            <!-- OTP Display -->
+                            <div style="background: linear-gradient(135deg, #ff6b35, #ff8c42); padding: 25px; text-align: center; margin: 25px 0; border-radius: 8px;">
+                                <span style="font-size: 36px; font-weight: bold; color: white; letter-spacing: 8px; text-shadow: 2px 2px 4px rgba(0,0,0,0.2);">${generatedOtp}</span>
+                            </div>
+                            
+                            <p style="color: #666; font-size: 14px; margin: 20px 0;">This OTP will expire in 10 minutes.</p>
+                            <p style="color: #666; font-size: 14px; margin: 20px 0;">If you didn't request this OTP, please ignore this email.</p>
+                            
+                            <div style="text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
+                                <p style="color: #999; font-size: 12px; margin: 0;">Thanks,<br>RailBites Team 🍽️</p>
+                                <p style="color: #999; font-size: 10px; margin: 10px 0 0 0;">Order delicious food to your train seat</p>
+                            </div>
+                        </div>
+                    </div>
+                </body>
+                </html>
+            `;
+
+            const data = await apiInstance.sendTransacEmail(sendSmtpEmail);
+            console.log(`📧 Email OTP sent to: ${email}`);
+            console.log(`📧 Email content: OTP is ${generatedOtp}`);
+            
+            otpSent = true;
+            deliveryMethod = 'email';
+        } catch (emailErr) {
+            console.error("❌ Email OTP Error:", emailErr.message);
+        }
     }
+
+    // If both failed, use mock mode
+    if (!otpSent) {
+        console.log(`📱 MOCK OTP sent to ${fullPhoneNumber} (fallback mode)`);
+        deliveryMethod = 'mock';
+    }
+
+    // Return success with the OTP for development (in production, don't return OTP)
+    const responseMessage = deliveryMethod === 'mock' 
+        ? `OTP sent successfully (mock mode). Use OTP: ${generatedOtp}` 
+        : `OTP sent successfully via ${deliveryMethod}`;
+
+    return res.json({ 
+        success: true, 
+        message: responseMessage,
+        phone: fullPhoneNumber,
+        deliveryMethod,
+        // Include OTP only in development for testing
+        ...(process.env.NODE_ENV === 'development' && { otp: generatedOtp })
+    });
 }));
 
 app.post('/api/verify-otp', asyncHandler(async (req, res) => {
@@ -335,36 +449,68 @@ app.post('/api/verify-otp', asyncHandler(async (req, res) => {
     
     console.log(`📱 Verifying OTP for: ${fullPhoneNumber}`);
 
-    // Verify OTP with Twilio (if configured)
-    if (twilioClient && TWILIO_VERIFY_SERVICE_SID) {
-        try {
-            const verificationCheck = await twilioClient.verify.v2.services(TWILIO_VERIFY_SERVICE_SID)
-                .verificationChecks
-                .create({ to: fullPhoneNumber, code: otp });
+    // Check if OTP exists in our store
+    const otpStore = globalThis.__RB_OTP_STORE__;
+    let storedOtpData = null;
+    
+    if (otpStore) {
+        storedOtpData = otpStore.get(fullPhoneNumber);
+    }
 
-            if (verificationCheck.status !== 'approved') {
-                return res.status(400).json({ error: "Invalid or expired OTP." });
-            }
-        } catch (verifyErr) {
-            // Twilio Verify errors can include helpful details (code, message, moreInfo)
-            console.error("❌ Twilio Verify Error:", JSON.stringify(verifyErr, Object.getOwnPropertyNames(verifyErr), 2));
+    // If no stored OTP, fall back to Twilio verification or mock
+    if (!storedOtpData) {
+        console.log(`🔍 No stored OTP found, trying Twilio verification...`);
+        
+        // Verify OTP with Twilio (if configured)
+        if (twilioClient && TWILIO_VERIFY_SERVICE_SID) {
+            try {
+                const verificationCheck = await twilioClient.verify.v2.services(TWILIO_VERIFY_SERVICE_SID)
+                    .verificationChecks
+                    .create({ to: fullPhoneNumber, code: otp });
 
-            // Allow using mock OTP in development when Twilio is misconfigured.
-            if (process.env.NODE_ENV === 'development' && otp === '000000') {
-                console.warn("⚠️ Falling back to mock OTP verification (development mode).");
-            } else {
-                return res.status(400).json({
-                    error: "OTP verification failed.",
-                    details: process.env.NODE_ENV === 'development' ? (verifyErr?.message || String(verifyErr)) : undefined,
-                });
+                if (verificationCheck.status !== 'approved') {
+                    return res.status(400).json({ error: "Invalid or expired OTP." });
+                }
+            } catch (verifyErr) {
+                console.error("❌ Twilio Verify Error:", JSON.stringify(verifyErr, Object.getOwnPropertyNames(verifyErr), 2));
+
+                // Allow using mock OTP in development when Twilio is misconfigured.
+                if (process.env.NODE_ENV === 'development' && otp === '000000') {
+                    console.warn("⚠️ Falling back to mock OTP verification (development mode).");
+                } else {
+                    return res.status(400).json({
+                        error: "OTP verification failed.",
+                        details: process.env.NODE_ENV === 'development' ? (verifyErr?.message || String(verifyErr)) : undefined,
+                    });
+                }
             }
+        } else {
+            // Mock OTP verification
+            if (otp !== '000000') {
+                return res.status(400).json({ error: "Invalid OTP. Use 000000 for testing." });
+            }
+            console.log(`📱 MOCK OTP verified for ${fullPhoneNumber}`);
         }
     } else {
-        // Mock OTP verification
-        if (otp !== '000000') {
-            return res.status(400).json({ error: "Invalid OTP. Use 000000 for testing." });
+        // Verify stored OTP
+        const currentTime = Date.now();
+        const otpAge = currentTime - storedOtpData.timestamp;
+        
+        // Check if OTP is expired (10 minutes)
+        if (otpAge > 10 * 60 * 1000) {
+            otpStore.delete(fullPhoneNumber);
+            return res.status(400).json({ error: "OTP has expired. Please request a new OTP." });
         }
-        console.log(`📱 MOCK OTP verified for ${fullPhoneNumber}`);
+        
+        // Verify OTP matches
+        if (storedOtpData.otp !== otp) {
+            return res.status(400).json({ error: "Invalid OTP. Please try again." });
+        }
+        
+        console.log(`✅ Stored OTP verified for ${fullPhoneNumber}`);
+        
+        // Clean up used OTP
+        otpStore.delete(fullPhoneNumber);
     }
 
     // Use admin client for user operations
@@ -387,7 +533,7 @@ app.post('/api/verify-otp', asyncHandler(async (req, res) => {
             const fallbackUser = existing || {
                 id: `mem-${fullPhoneNumber}`,
                 phone: fullPhoneNumber,
-                name: name?.trim() || '',
+                name: name?.trim() || storedOtpData?.name || '',
                 created_at: new Date().toISOString()
             };
             if (name && name.trim()) fallbackUser.name = name.trim();
@@ -428,16 +574,18 @@ app.post('/api/verify-otp', asyncHandler(async (req, res) => {
             }
         } else {
             // Create new user
-            const { data: insertedUsers, error: insertError } = await db
+            const { data: newUsers, error: insertError } = await db
                 .from('users')
-                .insert([{ 
-                    phone: fullPhoneNumber, 
-                    name: name?.trim() || '', 
+                .insert({
+                    phone: fullPhoneNumber,
+                    name: name?.trim() || storedOtpData?.name || '',
                     created_at: new Date().toISOString()
-                }])
+                })
                 .select();
 
             if (insertError) {
+                console.error("❌ Database error (users insert):", insertError);
+                // Fallback to in-memory
                 console.error("❌ User creation failed:", insertError);
                 // Fall back to in-memory create (still let user login)
                 if (!globalThis.__RB_IN_MEMORY_USERS__) globalThis.__RB_IN_MEMORY_USERS__ = new Map();
@@ -664,7 +812,7 @@ app.put('/api/orders/:id/status', asyncHandler(async (req, res) => {
         return res.status(400).json({ error: "Status is required." });
     }
 
-    const validStatuses = ['PLACED', 'ACCEPTED', 'PREPARING', 'READY', 'DELIVERED', 'CANCELLED'];
+    const validStatuses = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'READY', 'DELIVERED', 'CANCELLED'];
     if (!validStatuses.includes(status)) {
         return res.status(400).json({ error: `Invalid status. Must be one of: ${validStatuses.join(', ')}` });
     }
@@ -847,4 +995,29 @@ app.listen(PORT, () => {
     console.log(`   - Brevo Email: ${BREVO_API_KEY ? '✓' : '✗ (mock mode)'}`);
     console.log(`   - RapidAPI: ${RAPIDAPI_KEY ? '✓' : '✗ (fallback mode)'}`);
     console.log('='.repeat(60) + '\n');
+    
+    // Start server
+    app.listen(PORT, () => {
+        console.log('='.repeat(60));
+        console.log(`🚀 RailBites Server Started Successfully!`);
+        console.log(`📍 Port: ${PORT}`);
+        console.log(`🌍 API URL: http://localhost:${PORT}`);
+        console.log('\n📌 Available Endpoints:');
+        console.log(`   - GET  /api/ping                    (Health check)`);
+        console.log(`   - POST /api/send-otp                (Send OTP)`);
+        console.log(`   - POST /api/verify-otp              (Verify OTP)`);
+        console.log(`   - GET  /api/pnr/:pnr                (Fetch PNR status)`);
+        console.log(`   - POST /api/orders                  (Place order)`);
+        console.log(`   - GET  /api/orders/:pnr             (Track orders)`);
+        console.log(`   - GET  /api/vendor/orders/:station  (Vendor orders)`);
+        console.log(`   - PUT  /api/orders/:id/status       (Update order status)`);
+        console.log(`   - POST /api/send-sms                (Send SMS)`);
+        console.log(`   - POST /api/send-email              (Send email)`);
+        console.log('\n✅ Environment Status:');
+        console.log(`   - Supabase: ${supabaseUrl ? '✓' : '✗'}`);
+        console.log(`   - Twilio: ${twilioClient ? '✓' : '✗ (mock mode)'}`);
+        console.log(`   - Brevo Email: ${BREVO_API_KEY ? '✓' : '✗ (mock mode)'}`);
+        console.log(`   - RapidAPI: ${RAPIDAPI_KEY ? '✓' : '✗ (fallback mode)'}`);
+        console.log('='.repeat(60) + '\n');
+    });
 });

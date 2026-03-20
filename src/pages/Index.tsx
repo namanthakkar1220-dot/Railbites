@@ -86,7 +86,14 @@ const Index = () => {
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
-          <img src={heroImage} alt="Delicious food in train" className="w-full h-full object-cover" />
+          <img 
+            src={heroImage} 
+            alt="Delicious food in train" 
+            className="w-full h-full object-cover"
+            onError={(e) => {
+              e.currentTarget.src = 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=1200&h=600&fit=crop&auto=format';
+            }}
+          />
           <div className="absolute inset-0 bg-foreground/60" />
         </div>
         <div className="relative container mx-auto px-4 py-24 md:py-36">
@@ -327,7 +334,15 @@ const Index = () => {
               className="bg-card rounded-xl overflow-hidden shadow-sm border hover:shadow-md transition-shadow cursor-pointer group"
             >
               <div className="relative h-48 overflow-hidden">
-                <img src={r.image} alt={r.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                <img 
+                  src={r.image} 
+                  alt={r.name} 
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.src = 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400&h=300&fit=crop&auto=format';
+                  }}
+                />
                 {r.isVeg && (
                   <span className="absolute top-3 left-3 bg-success text-success-foreground text-xs px-2 py-1 rounded-md font-medium">Pure Veg</span>
                 )}
